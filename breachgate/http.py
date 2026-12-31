@@ -56,6 +56,10 @@ class ClientFetcher:
         self._seed_cookies(headers)
         return self._resp(self.client.post(path, data=data, json=json, headers=headers))
 
+    def req(self, method, path, headers=None):
+        self._seed_cookies(headers)
+        return self._resp(self.client.open(path, method=method, headers=headers))
+
 
 class RequestsFetcher:
     """Runs real HTTP requests against a URL. Used by `breachgate scan <url>`."""
@@ -80,3 +84,7 @@ class RequestsFetcher:
     def post(self, path, data=None, json=None, headers=None):
         return self._resp(self.s.post(self._url(path), data=data, json=json, headers=headers,
                                       allow_redirects=False, timeout=self.timeout))
+
+    def req(self, method, path, headers=None):
+        return self._resp(self.s.request(method, self._url(path), headers=headers,
+                                         allow_redirects=False, timeout=self.timeout))

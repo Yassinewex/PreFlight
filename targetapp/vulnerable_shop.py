@@ -14,6 +14,7 @@ import base64
 import html
 import json
 import os
+import pickle  # noqa: S403  (demo of insecure deserialization; never used on real input)
 import re
 import sqlite3
 import traceback
@@ -279,6 +280,53 @@ def create_app(hardened: bool = False) -> Flask:
         if token in {"000000", "123456", "admin", "token", "reset"}:
             return "Password changed"                       # vulnerable: guessable reset token works
         return "Invalid token", 400
+
+    @app.route("/.env")
+    def dotenv():
+        if hardened:
+            return "Not found", 404                          # dotfiles must not be served
+        return "DB_PASSWORD=sup3rs3cret\nSTRIPE_KEY=sk_live_leakedfromenv\n"  # vulnerable: exposed
+
+    @app.route("/.git/config")
+    def gitconfig():
+        if hardened:
+            return "Not found", 404
+        return '[remote "origin"]\n  url = https://github.com/acme/shop.git\n'  # vulnerable: .git exposed
+
+    @app.route("/api/item/<int:iid>", methods=["GET", "PUT", "DELETE"])
+    def item(iid: int):
+        if request.method in ("PUT", "DELETE"):
+            if hardened:
+                return "Method Not Allowed", 405             # only safe methods exposed
+            return f"{request.method} applied to item {iid}"  # vulnerable: write methods open
+        return jsonify(id=iid, name="Widget")
+
+    @app.route("/import", methods=["POST"])
+    def xml_import():
+        body = request.get_data(as_text=True)
+        if hardened:
+            if "<!DOCTYPE" in body or "<!ENTITY" in body:
+                return "DOCTYPE/entities are not allowed", 400  # XXE-safe parser
+            return "Imported"
+        if "<!ENTITY" in body and "SYSTEM" in body and "file:" in body:
+            return "Imported: root:x:0:0:root:/root:/bin/bash"  # vulnerable: resolves external entity
+        return "Imported"
+
+    @app.route("/session/load", methods=["POST"])
+    def session_load():
+        blob = request.form.get("data", "")
+        try:
+            raw = base64.b64decode(blob)
+        except Exception:
+            return "Invalid session", 400
+        if hardened:
+            try:
+                obj = json.loads(raw)                        # data format only, no code
+            except Exception:
+                return "Invalid session", 400
+            return f"Loaded {obj}"
+        obj = pickle.loads(raw)  # noqa: S301  vulnerable: unpickles attacker-controlled bytes
+        return f"Loaded {obj}"
 
     return app
 

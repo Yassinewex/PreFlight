@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import json
+import pickle
 import re
 import uuid
 from collections.abc import Callable
@@ -447,5 +448,66 @@ def weak_password_reset(f) -> CheckResult:
                         "POST /reset", "a trivial token (000000) reset the password",
                         "A07:2021 Identification & Auth Failures",
                         "Use long random single-use tokens that expire; rate-limit reset attempts.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("exposed-sensitive-files")
+def exposed_sensitive_files(f) -> CheckResult:
+    targets = {
+        "/.env": ("PASSWORD", "KEY"),
+        "/.git/config": ("[remote", "url ="),
+        "/.aws/credentials": ("aws_secret", "aws_access"),
+    }
+    def run():
+        for path, needles in targets.items():
+            r = f.get(path)
+            if r.status == 200 and any(n.lower() in r.text.lower() for n in needles):
+                return _one("exposed-sensitive-files", "A sensitive dotfile is served to the public",
+                            "critical", f"GET {path}", "returned secrets / repo config",
+                            "A05:2021 Security Misconfiguration",
+                            "Block dotfiles and VCS folders at the web server; keep them out of the web root.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("dangerous-http-methods")
+def dangerous_http_methods(f) -> CheckResult:
+    def run():
+        r = f.req("PUT", "/api/item/1")
+        if r.status not in (403, 404, 405, 501) and "applied" in r.text.lower():
+            return _one("dangerous-http-methods", "Write HTTP methods (PUT/DELETE) are enabled", "medium",
+                        "PUT /api/item/1", f"the server accepted PUT ({r.status})",
+                        "A05:2021 Security Misconfiguration",
+                        "Allow only the methods each route needs; disable PUT/DELETE/TRACE by default.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("xxe")
+def xxe(f) -> CheckResult:
+    def run():
+        payload = ('<?xml version="1.0"?><!DOCTYPE r [<!ENTITY x SYSTEM "file:///etc/passwd">]>'
+                   "<r>&x;</r>")
+        r = f.post("/import", data=payload, headers={"Content-Type": "application/xml"})
+        if "root:x:0:0" in r.text:
+            return _one("xxe", "The XML parser resolves external entities (XXE)", "high",
+                        "POST /import", "an external entity read a local file",
+                        "A05:2021 Security Misconfiguration",
+                        "Disable DOCTYPE and external entities in the XML parser.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("insecure-deserialization")
+def insecure_deserialization(f) -> CheckResult:
+    def run():
+        probe = base64.b64encode(pickle.dumps(["bg-probe"])).decode()  # benign object, no code
+        r = f.post("/session/load", data={"data": probe})
+        if r.status == 200 and "bg-probe" in r.text:
+            return _one("insecure-deserialization", "User-supplied data is unpickled (RCE risk)",
+                        "critical", "POST /session/load", "a pickled object was deserialized and used",
+                        "A08:2021 Software & Data Integrity Failures",
+                        "Never unpickle untrusted input; use a data-only format like JSON and verify integrity.")
         return CheckResult()
     return _safe(run)

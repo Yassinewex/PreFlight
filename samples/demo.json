@@ -2,7 +2,7 @@
   "target": "http://demo.local (bundled vulnerable app)",
   "verdict": "BLOCK",
   "score": 0,
-  "checks_run": 29,
+  "checks_run": 33,
   "checks_run_ids": [
     "security-headers",
     "sql-injection",
@@ -32,14 +32,18 @@
     "negative-quantity",
     "business-logic-bypass",
     "session-fixation",
-    "weak-password-reset"
+    "weak-password-reset",
+    "exposed-sensitive-files",
+    "dangerous-http-methods",
+    "xxe",
+    "insecure-deserialization"
   ],
   "clean_checks": [],
-  "blocking": 18,
+  "blocking": 21,
   "counts": {
-    "critical": 5,
-    "high": 13,
-    "medium": 9,
+    "critical": 7,
+    "high": 14,
+    "medium": 10,
     "low": 2,
     "info": 0
   },
@@ -61,6 +65,24 @@
       "evidence": "found a key matching sk_live_[A-Za-z0-9]{10,}",
       "owasp": "A05:2021 Security Misconfiguration",
       "fix": "Keep keys server-side; never ship them to the browser; rotate the leaked one."
+    },
+    {
+      "check": "exposed-sensitive-files",
+      "title": "A sensitive dotfile is served to the public",
+      "severity": "critical",
+      "where": "GET /.env",
+      "evidence": "returned secrets / repo config",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "fix": "Block dotfiles and VCS folders at the web server; keep them out of the web root."
+    },
+    {
+      "check": "insecure-deserialization",
+      "title": "User-supplied data is unpickled (RCE risk)",
+      "severity": "critical",
+      "where": "POST /session/load",
+      "evidence": "a pickled object was deserialized and used",
+      "owasp": "A08:2021 Software & Data Integrity Failures",
+      "fix": "Never unpickle untrusted input; use a data-only format like JSON and verify integrity."
     },
     {
       "check": "path-traversal",
@@ -207,6 +229,15 @@
       "fix": "Use long random single-use tokens that expire; rate-limit reset attempts."
     },
     {
+      "check": "xxe",
+      "title": "The XML parser resolves external entities (XXE)",
+      "severity": "high",
+      "where": "POST /import",
+      "evidence": "an external entity read a local file",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "fix": "Disable DOCTYPE and external entities in the XML parser."
+    },
+    {
       "check": "clickjacking",
       "title": "The page can be embedded in a frame (clickjacking)",
       "severity": "medium",
@@ -223,6 +254,15 @@
       "evidence": "a transfer went through with no CSRF token",
       "owasp": "A01:2021 Broken Access Control",
       "fix": "Require a per-session CSRF token on state-changing requests; set SameSite cookies."
+    },
+    {
+      "check": "dangerous-http-methods",
+      "title": "Write HTTP methods (PUT/DELETE) are enabled",
+      "severity": "medium",
+      "where": "PUT /api/item/1",
+      "evidence": "the server accepted PUT (200)",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "fix": "Allow only the methods each route needs; disable PUT/DELETE/TRACE by default."
     },
     {
       "check": "insecure-cookie",

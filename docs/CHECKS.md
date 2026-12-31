@@ -3,12 +3,14 @@
 BreachGate runs these against your app, each one a light, non-destructive probe.
 A finding at **critical** or **high** blocks the ship verdict.
 
-**29 checks.** Below is what each found on the bundled vulnerable demo app.
+**33 checks.** Below is what each found on the bundled vulnerable demo app.
 
 | Check | Severity | Proven at | OWASP | Fix |
 |---|---|---|---|---|
 | `command-injection` | critical | `GET /tools/ping?host=` | A03:2021 Injection | Never pass input to a shell; use argument arrays and strict allowlists. |
 | `exposed-secret` | critical | `GET /` | A05:2021 Security Misconfiguration | Keep keys server-side; never ship them to the browser; rotate the leaked one. |
+| `exposed-sensitive-files` | critical | `GET /.env` | A05:2021 Security Misconfiguration | Block dotfiles and VCS folders at the web server; keep them out of the web root. |
+| `insecure-deserialization` | critical | `POST /session/load` | A08:2021 Software & Data Integrity Failures | Never unpickle untrusted input; use a data-only format like JSON and verify integrity. |
 | `path-traversal` | critical | `GET /download?file=` | A01:2021 Broken Access Control | Resolve to a safe base dir and reject `..`, absolute paths and separators. |
 | `sql-injection` | critical | `POST /login` | A03:2021 Injection | Use parameterized queries; never build SQL from user input. |
 | `weak-jwt` | critical | `GET /account?token=` | A07:2021 Identification & Auth Failures | Reject alg:none; verify the signature with a fixed server-side algorithm and key. |
@@ -25,8 +27,10 @@ A finding at **critical** or **high** blocks the ship verdict.
 | `ssrf` | high | `GET /fetch?url=` | A10:2021 Server-Side Request Forgery | Allowlist outbound hosts; block private, loopback and link-local ranges. |
 | `unrestricted-upload` | high | `POST /upload` | A04:2021 Insecure Design | Allowlist extensions and content types; store uploads off the web root. |
 | `weak-password-reset` | high | `POST /reset` | A07:2021 Identification & Auth Failures | Use long random single-use tokens that expire; rate-limit reset attempts. |
+| `xxe` | high | `POST /import` | A05:2021 Security Misconfiguration | Disable DOCTYPE and external entities in the XML parser. |
 | `clickjacking` | medium | `GET /` | A05:2021 Security Misconfiguration | Set X-Frame-Options: DENY or CSP frame-ancestors 'none'. |
 | `csrf` | medium | `POST /transfer` | A01:2021 Broken Access Control | Require a per-session CSRF token on state-changing requests; set SameSite cookies. |
+| `dangerous-http-methods` | medium | `PUT /api/item/1` | A05:2021 Security Misconfiguration | Allow only the methods each route needs; disable PUT/DELETE/TRACE by default. |
 | `insecure-cookie` | medium | `GET /` | A05:2021 Security Misconfiguration | Set HttpOnly, Secure and SameSite on session cookies. |
 | `no-rate-limit` | medium | `POST /login x8` | A07:2021 Identification & Auth Failures | Throttle and lock out repeated failed logins. |
 | `open-redirect` | medium | `GET /go?next=` | A01:2021 Broken Access Control | Allow only same-site paths, or an explicit allowlist of hosts. |
