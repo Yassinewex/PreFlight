@@ -4,13 +4,13 @@ files are up to date.
 """
 import pytest
 
-from preflight import __main__ as cli
-from preflight.authz import NotAuthorized, ensure_authorized, is_local
-from preflight.checks import REGISTRY
-from preflight.docs import build
-from preflight.http import ClientFetcher, Resp
-from preflight.report import render
-from preflight.scan import run
+from breachgate import __main__ as cli
+from breachgate.authz import NotAuthorized, ensure_authorized, is_local
+from breachgate.checks import REGISTRY
+from breachgate.docs import build
+from breachgate.http import ClientFetcher, Resp
+from breachgate.report import render
+from breachgate.scan import run
 from targetapp.vulnerable_shop import create_app
 
 
@@ -26,7 +26,7 @@ HARD = run(fetcher(True), target="demo")
 def test_vulnerable_demo_is_blocked():
     assert VULN.verdict == "BLOCK"
     assert len(VULN.findings) == VULN.ran == len(REGISTRY)
-    assert VULN.counts() == {"critical": 2, "high": 6, "medium": 4, "low": 0, "info": 0}
+    assert VULN.counts() == {"critical": 5, "high": 10, "medium": 7, "low": 2, "info": 0}
     assert VULN.score == 0
 
 
@@ -36,12 +36,18 @@ def test_hardened_demo_ships_clean():
     assert HARD.score == 100
 
 
+def test_coverage_is_reported_honestly():
+    # vulnerable: nothing clean; hardened: every check ran and came back clean
+    assert VULN.clean_ids == []
+    assert set(HARD.clean_ids) == set(REGISTRY) and len(HARD.clean_ids) == HARD.ran
+
+
 def test_the_worst_findings_are_the_right_severity():
     by_id = {f.check: f for f in VULN.findings}
-    assert by_id["sql-injection"].severity == "critical"
-    assert by_id["exposed-secret"].severity == "critical"
-    assert by_id["broken-access-control"].severity == "high"
-    assert by_id["prompt-injection"].severity == "high"
+    for cid in ("sql-injection", "exposed-secret", "path-traversal", "command-injection", "weak-jwt"):
+        assert by_id[cid].severity == "critical", cid
+    for cid in ("broken-access-control", "prompt-injection", "ssrf", "exposed-admin", "mass-assignment"):
+        assert by_id[cid].severity == "high", cid
 
 
 # ------------------------------------------------------------------ every check, both ways
@@ -86,7 +92,7 @@ def test_report_shows_the_verdict():
 
 
 def test_generated_files_up_to_date():
-    assert build() == [], "run: python -m preflight build"
+    assert build() == [], "run: python -m breachgate build"
 
 
 # ------------------------------------------------------------------ CLI exit codes (the gate)

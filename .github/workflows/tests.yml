@@ -21,10 +21,10 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - name: Generated files must be up to date
-        run: python -m preflight build && git diff --exit-code docs/CHECKS.md samples/demo.json
+        run: python -m breachgate build && git diff --exit-code docs/CHECKS.md samples/demo.json
       - name: The vulnerable demo must be blocked
         run: |
-          python -m preflight demo && (echo "demo should have blocked" && exit 1) || echo "blocked as expected"
+          python -m breachgate demo && (echo "demo should have blocked" && exit 1) || echo "blocked as expected"
       - name: The hardened demo must ship
-        run: python -m preflight demo --hardened
+        run: python -m breachgate demo --hardened
       - run: python -m pytest -q

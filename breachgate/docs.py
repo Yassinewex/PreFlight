@@ -1,5 +1,5 @@
 """Write the files made from a demo scan: the check catalog and a sample result.
-`python -m preflight build` regenerates them; the tests check they are current."""
+`python -m breachgate build` regenerates them; the tests check they are current."""
 from __future__ import annotations
 
 import json
@@ -22,7 +22,7 @@ def checks_md() -> str:
     out = [
         "# The checks",
         "",
-        "PreFlight runs these against your app, each one a light, non-destructive probe.",
+        "BreachGate runs these against your app, each one a light, non-destructive probe.",
         "A finding at **critical** or **high** blocks the ship verdict.",
         "",
         f"**{r.ran} checks.** Below is what each found on the bundled vulnerable demo app.",

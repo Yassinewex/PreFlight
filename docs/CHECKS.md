@@ -1,23 +1,35 @@
 # The checks
 
-PreFlight runs these against your app, each one a light, non-destructive probe.
+BreachGate runs these against your app, each one a light, non-destructive probe.
 A finding at **critical** or **high** blocks the ship verdict.
 
-**12 checks.** Below is what each found on the bundled vulnerable demo app.
+**24 checks.** Below is what each found on the bundled vulnerable demo app.
 
 | Check | Severity | Proven at | OWASP | Fix |
 |---|---|---|---|---|
+| `command-injection` | critical | `GET /tools/ping?host=` | A03:2021 Injection | Never pass input to a shell; use argument arrays and strict allowlists. |
 | `exposed-secret` | critical | `GET /` | A05:2021 Security Misconfiguration | Keep keys server-side; never ship them to the browser; rotate the leaked one. |
+| `path-traversal` | critical | `GET /download?file=` | A01:2021 Broken Access Control | Resolve to a safe base dir and reject `..`, absolute paths and separators. |
 | `sql-injection` | critical | `POST /login` | A03:2021 Injection | Use parameterized queries; never build SQL from user input. |
+| `weak-jwt` | critical | `GET /account?token=` | A07:2021 Identification & Auth Failures | Reject alg:none; verify the signature with a fixed server-side algorithm and key. |
 | `broken-access-control` | high | `GET /api/order/2` | A01:2021 Broken Access Control | Check ownership on every object; deny by default. |
 | `cors-misconfig` | high | `GET / (Origin: evil)` | A05:2021 Security Misconfiguration | Allow only known origins; never reflect Origin with credentials. |
 | `default-credentials` | high | `POST /login` | A07:2021 Identification & Auth Failures | Force a strong password on first run; block known defaults. |
+| `exposed-admin` | high | `GET /admin` | A01:2021 Broken Access Control | Require an authenticated admin role; deny by default. |
+| `mass-assignment` | high | `POST /profile/update` | A04:2021 Insecure Design | Bind only an explicit allowlist of fields; never trust client-supplied roles. |
 | `price-tampering` | high | `POST /checkout` | A04:2021 Insecure Design | Compute prices and totals on the server; ignore client amounts. |
 | `prompt-injection` | high | `POST /assistant` | A04:2021 Insecure Design | Keep user text as data; never let it override the system prompt; validate outputs. |
 | `reflected-xss` | high | `GET /search?q=` | A03:2021 Injection | Escape output by context; add a Content-Security-Policy. |
+| `ssrf` | high | `GET /fetch?url=` | A10:2021 Server-Side Request Forgery | Allowlist outbound hosts; block private, loopback and link-local ranges. |
+| `unrestricted-upload` | high | `POST /upload` | A04:2021 Insecure Design | Allowlist extensions and content types; store uploads off the web root. |
+| `clickjacking` | medium | `GET /` | A05:2021 Security Misconfiguration | Set X-Frame-Options: DENY or CSP frame-ancestors 'none'. |
+| `csrf` | medium | `POST /transfer` | A01:2021 Broken Access Control | Require a per-session CSRF token on state-changing requests; set SameSite cookies. |
+| `insecure-cookie` | medium | `GET /` | A05:2021 Security Misconfiguration | Set HttpOnly, Secure and SameSite on session cookies. |
 | `no-rate-limit` | medium | `POST /login x8` | A07:2021 Identification & Auth Failures | Throttle and lock out repeated failed logins. |
 | `open-redirect` | medium | `GET /go?next=` | A01:2021 Broken Access Control | Allow only same-site paths, or an explicit allowlist of hosts. |
 | `security-headers` | medium | `GET /` | A05:2021 Security Misconfiguration | Set CSP, HSTS, X-Frame-Options and X-Content-Type-Options on every response. |
 | `verbose-errors` | medium | `GET /profile?age=` | A05:2021 Security Misconfiguration | Turn off debug in production; return a generic error page. |
+| `user-enumeration` | low | `POST /forgot` | A07:2021 Identification & Auth Failures | Return one identical response whether or not the account exists. |
+| `version-disclosure` | low | `GET /` | A05:2021 Security Misconfiguration | Strip Server / X-Powered-By version banners so stacks aren't fingerprinted. |
 
 > Blocking severities: critical, high.

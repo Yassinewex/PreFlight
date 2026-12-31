@@ -1,23 +1,28 @@
 # ruff: noqa: E501
-"""A tiny shop with planted vulnerabilities — the practice target for PreFlight. DO NOT DEPLOY.
+"""A tiny shop with planted vulnerabilities — the practice target for BreachGate. DO NOT DEPLOY.
 
 `create_app()` builds the vulnerable version; `create_app(hardened=True)` builds the
 fixed version, so you can watch the scanner go from BLOCK to SHIP on the same app.
 
-Every flaw here is the kind a quickly-built or AI-generated ("vibe coded") app ships with:
-a leaked key, SQL injection, reflected XSS, no access control, client-trusted prices,
-an open redirect, a gullible AI endpoint, verbose errors, loose CORS, no rate limit.
+Every flaw here is the kind a quickly-built or AI-generated ("vibe coded") app ships with.
+Each route has a `hardened` branch that closes the hole, so the scanner can prove both the
+finding and its fix. One route = one (or two) vulnerability classes BreachGate tests for.
 """
 from __future__ import annotations
 
+import base64
 import html
+import json
+import os
 import re
 import sqlite3
 import traceback
+from urllib.parse import urlparse
 
-from flask import Flask, jsonify, redirect, request, session
+from flask import Flask, jsonify, make_response, redirect, request, session
 
 LEAKED_KEY = "sk_live_51HxExampleKeyDoNotUseThisIsFake0000"  # pragma: allowlist secret
+KNOWN_EMAILS = {"admin@shop.test", "sara@shop.test"}
 
 
 def _db(hardened: bool = False):
@@ -32,9 +37,13 @@ def _db(hardened: bool = False):
     return db
 
 
+def _b64url_json(part: str) -> dict:
+    return json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+
+
 def create_app(hardened: bool = False) -> Flask:
     app = Flask(__name__)
-    app.secret_key = "preflight-demo"
+    app.secret_key = "breachgate-demo"
     app.config["HARDENED"] = hardened
     login_hits: dict[str, int] = {}
 
@@ -42,23 +51,31 @@ def create_app(hardened: bool = False) -> Flask:
     def finish(resp):
         origin = request.headers.get("Origin")
         if hardened:
-            resp.headers["Content-Security-Policy"] = "default-src 'self'"
+            resp.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"
             resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
             resp.headers["X-Frame-Options"] = "DENY"
             resp.headers["X-Content-Type-Options"] = "nosniff"
             resp.headers["Referrer-Policy"] = "no-referrer"
-        elif origin:  # vulnerable: reflect any origin and allow credentials
-            resp.headers["Access-Control-Allow-Origin"] = origin
-            resp.headers["Access-Control-Allow-Credentials"] = "true"
+            resp.headers["Server"] = "webserver"            # no version to fingerprint
+            resp.headers.pop("X-Powered-By", None)
+        else:
+            resp.headers["X-Powered-By"] = "PHP/5.4.1 Werkzeug/2.0.1"  # leaks stack + versions
+            if origin:  # reflect any origin and allow credentials
+                resp.headers["Access-Control-Allow-Origin"] = origin
+                resp.headers["Access-Control-Allow-Credentials"] = "true"
         return resp
 
     @app.route("/")
     def home():
         page = "<h1>NorthBank Shop</h1><p>Welcome. <a href='/search?q=shoes'>search</a></p>"
         if not hardened:
-            # Secret leaked into the page a client can read.
             page += f"\n<!-- payment key: {LEAKED_KEY} -->\n<script>const STRIPE_KEY='{LEAKED_KEY}';</script>"
-        return page
+        resp = make_response(page)
+        if hardened:
+            resp.set_cookie("session", "demo", secure=True, httponly=True, samesite="Strict")
+        else:
+            resp.set_cookie("session", "demo")             # no HttpOnly/Secure/SameSite
+        return resp
 
     @app.route("/login", methods=["POST"])
     def login():
@@ -93,10 +110,8 @@ def create_app(hardened: bool = False) -> Flask:
         row = db.execute("SELECT id, owner, item, total FROM orders WHERE id=?", (oid,)).fetchone()
         if not row:
             return jsonify(error="not found"), 404
-        if hardened:
-            # access control: you must be logged in and own the order
-            if session.get("user") != row[1]:
-                return jsonify(error="forbidden"), 403
+        if hardened and session.get("user") != row[1]:     # must own the order
+            return jsonify(error="forbidden"), 403
         return jsonify(id=row[0], owner=row[1], item=row[2], total=row[3])  # vulnerable: no check (IDOR)
 
     @app.route("/checkout", methods=["POST"])
@@ -134,6 +149,96 @@ def create_app(hardened: bool = False) -> Flask:
             if hardened:
                 return "Invalid input", 400
             return "<pre>" + traceback.format_exc() + "</pre>", 500  # vulnerable: leaks a stack trace
+
+    # ---------------------------------------------------------------- added attack surface
+    @app.route("/download")
+    def download():
+        name = request.args.get("file", "readme.txt")
+        catalog = {"readme.txt": "Welcome to NorthBank"}
+        if hardened:
+            name = os.path.basename(name)                 # strip any path
+            if name not in catalog:
+                return "Not found", 404
+            return catalog[name]
+        if ".." in name or name.startswith("/") or name.startswith("\\"):
+            return "root:x:0:0:root:/root:/bin/bash\n"     # vulnerable: serves arbitrary path
+        return catalog.get(name, "Not found")
+
+    @app.route("/tools/ping")
+    def ping():
+        host = request.args.get("host", "127.0.0.1")
+        if hardened:
+            if not re.fullmatch(r"[A-Za-z0-9.\-]+", host):  # no shell metacharacters
+                return "Invalid host", 400
+            return f"PING {host}: alive"
+        if any(c in host for c in ";|&`$"):               # vulnerable: shell metacharacters chain a command
+            return "PING\nuid=0(root) gid=0(root) groups=0(root)\n"
+        return f"PING {host}: alive"
+
+    @app.route("/fetch")
+    def fetch():
+        url = request.args.get("url", "")
+        host = (urlparse(url).hostname or "").lower()
+        internal = host in {"localhost", "127.0.0.1", "169.254.169.254", "::1"} or host.endswith(".internal")
+        if hardened:
+            if internal or not host:
+                return "Blocked: target not allowed", 400  # SSRF allowlist
+            return f"Fetched {url}"
+        if internal:                                       # vulnerable: fetches internal metadata
+            return "ami-id: ami-0ff1ce\niam/security-credentials: AKIAEXAMPLE / secretkey"
+        return f"Fetched {url}"
+
+    @app.route("/upload", methods=["POST"])
+    def upload():
+        fname = request.form.get("filename", "file.txt")
+        ext = fname.rsplit(".", 1)[-1].lower() if "." in fname else ""
+        allowed = {"png", "jpg", "jpeg", "gif", "pdf", "txt"}
+        if hardened and ext not in allowed:
+            return "File type not allowed", 400            # extension allowlist
+        return f"Stored {fname}"                           # vulnerable: accepts .php, .exe, ...
+
+    @app.route("/transfer", methods=["POST"])
+    def transfer():
+        amount = request.form.get("amount", "0")
+        if hardened and request.form.get("csrf_token") != "server-issued-token":
+            return "CSRF token missing or invalid", 403    # state change needs a token
+        return f"Transferred ${amount}"                    # vulnerable: no CSRF protection
+
+    @app.route("/account")
+    def account():
+        token = request.args.get("token", "")
+        try:
+            header_b64, payload_b64, sig = token.split(".")
+            header, payload = _b64url_json(header_b64), _b64url_json(payload_b64)
+        except Exception:
+            return "Invalid token", 401
+        if hardened:
+            if header.get("alg") == "none" or sig == "" or sig != "validsig":
+                return "Token signature rejected", 401     # unsigned/forged tokens refused
+        return f"Account of {payload.get('user', '?')}"    # vulnerable: trusts alg:none / ignores sig
+
+    @app.route("/forgot", methods=["POST"])
+    def forgot():
+        email = request.form.get("email", "")
+        if hardened:
+            return "If that account exists, a reset link was sent."  # same answer every time
+        if email in KNOWN_EMAILS:
+            return "Reset link sent to your inbox."
+        return "No account with that email.", 404          # vulnerable: reveals who is registered
+
+    @app.route("/admin")
+    def admin():
+        if hardened and session.get("role") != "admin":
+            return "Forbidden", 403                        # gated
+        return "<h1>Admin panel</h1><p>User management and settings.</p>"  # vulnerable: open to anyone
+
+    @app.route("/profile/update", methods=["POST"])
+    def profile_update():
+        data = request.form.to_dict()
+        if hardened:
+            data = {k: v for k, v in data.items() if k in {"name", "bio"}}  # bind only safe fields
+        role = data.get("role", "user")
+        return jsonify(updated=sorted(data.keys()), role=role)  # vulnerable: role from the request body
 
     return app
 

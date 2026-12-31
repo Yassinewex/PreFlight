@@ -1,4 +1,4 @@
-"""The authorization gate. PreFlight is for testing your *own* app before you ship it.
+"""The authorization gate. BreachGate is for testing your *own* app before you ship it.
 
 Scanning a system you do not own or have written permission to test is illegal in
 most places. So a target that is not local is refused unless the caller states, with

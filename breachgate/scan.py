@@ -21,6 +21,15 @@ class Report:
     findings: list[Finding] = field(default_factory=list)
     skipped: dict = field(default_factory=dict)
     ran: int = 0
+    ran_ids: list[str] = field(default_factory=list)
+
+    @property
+    def flagged_ids(self) -> set[str]:
+        return {f.check for f in self.findings}
+
+    @property
+    def clean_ids(self) -> list[str]:
+        return [c for c in self.ran_ids if c not in self.flagged_ids]
 
     def counts(self) -> dict:
         c = {s: 0 for s in SEVERITIES}
@@ -46,6 +55,8 @@ class Report:
             "verdict": self.verdict,
             "score": self.score,
             "checks_run": self.ran,
+            "checks_run_ids": self.ran_ids,
+            "clean_checks": self.clean_ids,
             "blocking": len(self.blocking),
             "counts": self.counts(),
             "findings": [
@@ -60,15 +71,15 @@ class Report:
 def run(fetcher, target: str = "", only: list[str] | None = None) -> Report:
     findings: list[Finding] = []
     skipped: dict = {}
-    ran = 0
+    ran_ids: list[str] = []
     for cid, fn in REGISTRY.items():
         if only and cid not in only:
             continue
-        ran += 1
+        ran_ids.append(cid)
         result = fn(fetcher)
         if result.skipped:
             skipped[cid] = result.skipped
         findings += result.findings
     findings.sort(key=lambda f: f.sort_key())
     return Report(target=target or getattr(fetcher, "base_url", ""), findings=findings,
-                  skipped=skipped, ran=ran)
+                  skipped=skipped, ran=len(ran_ids), ran_ids=ran_ids)

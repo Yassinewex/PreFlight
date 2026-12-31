@@ -43,14 +43,14 @@ class ClientFetcher:
 
 
 class RequestsFetcher:
-    """Runs real HTTP requests against a URL. Used by `preflight scan <url>`."""
+    """Runs real HTTP requests against a URL. Used by `breachgate scan <url>`."""
 
     def __init__(self, base_url: str, timeout: float = 8.0):
         import requests
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.s = requests.Session()
-        self.s.headers["User-Agent"] = "PreFlight-Scanner/1.0 (+security self-test)"
+        self.s.headers["User-Agent"] = "BreachGate-Scanner/1.0 (+security self-test)"
 
     def _url(self, path: str) -> str:
         return self.base_url + path

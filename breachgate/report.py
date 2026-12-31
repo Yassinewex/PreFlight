@@ -30,6 +30,14 @@ h1{font-size:30px;margin:0 0 4px}.sub{color:#8aa0b6;margin:0 0 24px}
 .fix{margin-top:8px;font-size:13px;color:#bfe3cd;background:#0e2a1b;border:1px solid #1d4a32}
 .fix{border-radius:8px;padding:7px 11px}
 .clean{background:#10351f;border:1px solid #1d5636;border-radius:12px;padding:22px;color:#8ff0b5;font-size:16px}
+.cov{margin-top:30px;border-top:1px solid #1f2d3d;padding-top:18px}
+.cov h2{font-size:15px;color:#cdd9e6;margin:0 0 10px}
+.cov .tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-family:'Cascadia Code',Consolas,monospace;font-size:11.5px;padding:3px 9px;border-radius:7px}
+.tag{border:1px solid #1f2d3d;background:#0e1622;color:#8aa0b6}
+.tag.pass{color:#7fcf9a;border-color:#1d5636}.tag.fail{color:#ff8a8e;border-color:#4a1e20}
+.note{margin-top:18px;font-size:12.5px;color:#8aa0b6;background:#111926;border-radius:9px}
+.note{border:1px solid #1f2d3d;padding:11px 14px}
 """
 
 
@@ -62,10 +70,24 @@ def render(report: Report) -> str:
         body = "".join(_find_html(f) for f in report.findings)
     else:
         body = '<div class="clean">✓ No findings. The scanner tried every check and the app held.</div>'
+    flagged = report.flagged_ids
+    tags = "".join(
+        f'<span class="tag {"fail" if c in flagged else "pass"}">'
+        f'{"✗" if c in flagged else "✓"} {html.escape(c)}</span>'
+        for c in report.ran_ids
+    )
+    coverage = f"""
+<div class="cov">
+  <h2>Coverage — {report.ran} attack classes tested, {len(report.clean_ids)} came back clean</h2>
+  <div class="tags">{tags}</div>
+  <div class="note">A clean result means these {report.ran} checks passed on the paths BreachGate reached.
+  It is not proof the app is secure: untested routes, business logic and classes not listed here can still hold flaws.
+  Use it to catch the obvious open doors before launch, not as a substitute for a full audit.</div>
+</div>"""
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>PreFlight report</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>BreachGate report</title>
 <style>{CSS}</style></head><body><div class="wrap">
-<h1>PreFlight report</h1>
+<h1>BreachGate report</h1>
 <p class="sub">{html.escape(report.target)} · {report.ran} checks run</p>
 <div class="verdict" style="background:{v_bg}">
   <b style="color:{v_fg}">{v_word}</b><small style="color:{v_fg}">{html.escape(v_reason)}</small>
@@ -73,6 +95,7 @@ def render(report: Report) -> str:
 </div>
 <div class="counts">{pills}</div>
 {body}
+{coverage}
 </div></body></html>"""
 
 

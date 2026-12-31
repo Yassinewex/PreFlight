@@ -1,5 +1,5 @@
 [project]
-name = "preflight"
+name = "breachgate"
 version = "1.0.0"
 description = "Attack your own web app like a hacker before you ship it: an active (DAST) pre-launch security scanner that gives a ship/block verdict."
 requires-python = ">=3.11"

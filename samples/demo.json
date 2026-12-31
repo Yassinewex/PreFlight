@@ -2,16 +2,52 @@
   "target": "http://demo.local (bundled vulnerable app)",
   "verdict": "BLOCK",
   "score": 0,
-  "checks_run": 12,
-  "blocking": 8,
+  "checks_run": 24,
+  "checks_run_ids": [
+    "security-headers",
+    "sql-injection",
+    "default-credentials",
+    "reflected-xss",
+    "broken-access-control",
+    "price-tampering",
+    "open-redirect",
+    "prompt-injection",
+    "verbose-errors",
+    "exposed-secret",
+    "cors-misconfig",
+    "no-rate-limit",
+    "path-traversal",
+    "command-injection",
+    "ssrf",
+    "unrestricted-upload",
+    "csrf",
+    "clickjacking",
+    "weak-jwt",
+    "user-enumeration",
+    "exposed-admin",
+    "version-disclosure",
+    "insecure-cookie",
+    "mass-assignment"
+  ],
+  "clean_checks": [],
+  "blocking": 15,
   "counts": {
-    "critical": 2,
-    "high": 6,
-    "medium": 4,
-    "low": 0,
+    "critical": 5,
+    "high": 10,
+    "medium": 7,
+    "low": 2,
     "info": 0
   },
   "findings": [
+    {
+      "check": "command-injection",
+      "title": "User input reaches a shell command (RCE)",
+      "severity": "critical",
+      "where": "GET /tools/ping?host=",
+      "evidence": "`; id` ran and returned uid=0(root)",
+      "owasp": "A03:2021 Injection",
+      "fix": "Never pass input to a shell; use argument arrays and strict allowlists."
+    },
     {
       "check": "exposed-secret",
       "title": "A secret key is exposed in the page",
@@ -22,6 +58,15 @@
       "fix": "Keep keys server-side; never ship them to the browser; rotate the leaked one."
     },
     {
+      "check": "path-traversal",
+      "title": "Files outside the folder are readable (path traversal)",
+      "severity": "critical",
+      "where": "GET /download?file=",
+      "evidence": "`../../etc/passwd` returned a system file",
+      "owasp": "A01:2021 Broken Access Control",
+      "fix": "Resolve to a safe base dir and reject `..`, absolute paths and separators."
+    },
+    {
       "check": "sql-injection",
       "title": "Login is bypassable by SQL injection",
       "severity": "critical",
@@ -29,6 +74,15 @@
       "evidence": "username `admin' -- ` logged in without the password",
       "owasp": "A03:2021 Injection",
       "fix": "Use parameterized queries; never build SQL from user input."
+    },
+    {
+      "check": "weak-jwt",
+      "title": "Unsigned (alg:none) tokens are accepted",
+      "severity": "critical",
+      "where": "GET /account?token=",
+      "evidence": "a forged admin token with no signature was trusted",
+      "owasp": "A07:2021 Identification & Auth Failures",
+      "fix": "Reject alg:none; verify the signature with a fixed server-side algorithm and key."
     },
     {
       "check": "broken-access-control",
@@ -58,6 +112,24 @@
       "fix": "Force a strong password on first run; block known defaults."
     },
     {
+      "check": "exposed-admin",
+      "title": "The admin panel is reachable without auth",
+      "severity": "high",
+      "where": "GET /admin",
+      "evidence": "the admin page loaded with no session",
+      "owasp": "A01:2021 Broken Access Control",
+      "fix": "Require an authenticated admin role; deny by default."
+    },
+    {
+      "check": "mass-assignment",
+      "title": "Extra fields like role can be set from the request",
+      "severity": "high",
+      "where": "POST /profile/update",
+      "evidence": "sending role=admin escalated the account",
+      "owasp": "A04:2021 Insecure Design",
+      "fix": "Bind only an explicit allowlist of fields; never trust client-supplied roles."
+    },
+    {
       "check": "price-tampering",
       "title": "The server trusts a price sent by the client",
       "severity": "high",
@@ -85,6 +157,51 @@
       "fix": "Escape output by context; add a Content-Security-Policy."
     },
     {
+      "check": "ssrf",
+      "title": "The server fetches attacker-chosen internal URLs (SSRF)",
+      "severity": "high",
+      "where": "GET /fetch?url=",
+      "evidence": "reached the cloud metadata endpoint and returned credentials",
+      "owasp": "A10:2021 Server-Side Request Forgery",
+      "fix": "Allowlist outbound hosts; block private, loopback and link-local ranges."
+    },
+    {
+      "check": "unrestricted-upload",
+      "title": "Dangerous file types can be uploaded",
+      "severity": "high",
+      "where": "POST /upload",
+      "evidence": "a .php file was accepted and stored",
+      "owasp": "A04:2021 Insecure Design",
+      "fix": "Allowlist extensions and content types; store uploads off the web root."
+    },
+    {
+      "check": "clickjacking",
+      "title": "The page can be embedded in a frame (clickjacking)",
+      "severity": "medium",
+      "where": "GET /",
+      "evidence": "no X-Frame-Options and no CSP frame-ancestors",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "fix": "Set X-Frame-Options: DENY or CSP frame-ancestors 'none'."
+    },
+    {
+      "check": "csrf",
+      "title": "A state-changing action has no CSRF protection",
+      "severity": "medium",
+      "where": "POST /transfer",
+      "evidence": "a transfer went through with no CSRF token",
+      "owasp": "A01:2021 Broken Access Control",
+      "fix": "Require a per-session CSRF token on state-changing requests; set SameSite cookies."
+    },
+    {
+      "check": "insecure-cookie",
+      "title": "A session cookie is missing security flags",
+      "severity": "medium",
+      "where": "GET /",
+      "evidence": "Set-Cookie without HttpOnly/Secure/SameSite",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "fix": "Set HttpOnly, Secure and SameSite on session cookies."
+    },
+    {
       "check": "no-rate-limit",
       "title": "Login has no rate limiting",
       "severity": "medium",
@@ -107,7 +224,7 @@
       "title": "Security headers are missing",
       "severity": "medium",
       "where": "GET /",
-      "evidence": "Content-Security-Policy (no protection against injected scripts); X-Frame-Options (the page can be framed for clickjacking); X-Content-Type-Options (the browser may MIME-sniff responses); Strict-Transport-Security (HTTPS is not enforced)",
+      "evidence": "Content-Security-Policy (no protection against injected scripts); X-Content-Type-Options (the browser may MIME-sniff responses); Strict-Transport-Security (HTTPS is not enforced); Referrer-Policy (the full URL leaks to other sites)",
       "owasp": "A05:2021 Security Misconfiguration",
       "fix": "Set CSP, HSTS, X-Frame-Options and X-Content-Type-Options on every response."
     },
@@ -119,6 +236,24 @@
       "evidence": "a Python traceback was returned to the client",
       "owasp": "A05:2021 Security Misconfiguration",
       "fix": "Turn off debug in production; return a generic error page."
+    },
+    {
+      "check": "user-enumeration",
+      "title": "The app reveals which emails are registered",
+      "severity": "low",
+      "where": "POST /forgot",
+      "evidence": "known and unknown emails get different answers",
+      "owasp": "A07:2021 Identification & Auth Failures",
+      "fix": "Return one identical response whether or not the account exists."
+    },
+    {
+      "check": "version-disclosure",
+      "title": "Response headers leak software versions",
+      "severity": "low",
+      "where": "GET /",
+      "evidence": "header advertises `PHP/5.4.1 Werkzeug/2.0.1`",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "fix": "Strip Server / X-Powered-By version banners so stacks aren't fingerprinted."
     }
   ],
   "skipped": {}

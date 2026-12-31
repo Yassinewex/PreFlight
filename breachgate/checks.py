@@ -7,6 +7,8 @@ scanner picks it up.
 """
 from __future__ import annotations
 
+import base64
+import json
 import re
 import uuid
 from collections.abc import Callable
@@ -43,9 +45,9 @@ def security_headers(f) -> CheckResult:
         r: Resp = f.get("/")
         wanted = {
             "Content-Security-Policy": "no protection against injected scripts",
-            "X-Frame-Options": "the page can be framed for clickjacking",
             "X-Content-Type-Options": "the browser may MIME-sniff responses",
             "Strict-Transport-Security": "HTTPS is not enforced",
+            "Referrer-Policy": "the full URL leaks to other sites",
         }
         missing = [f"{h} ({why})" for h, why in wanted.items() if not r.header(h)]
         if not missing:
@@ -205,5 +207,170 @@ def no_rate_limit(f) -> CheckResult:
                         "POST /login x8", "8 rapid attempts, none throttled (no 429)",
                         "A07:2021 Identification & Auth Failures",
                         "Throttle and lock out repeated failed logins.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("path-traversal")
+def path_traversal(f) -> CheckResult:
+    def run():
+        r = f.get("/download", params={"file": "../../../../etc/passwd"})
+        if "root:x:0:0" in r.text:
+            return _one("path-traversal", "Files outside the folder are readable (path traversal)", "critical",
+                        "GET /download?file=", "`../../etc/passwd` returned a system file",
+                        "A01:2021 Broken Access Control",
+                        "Resolve to a safe base dir and reject `..`, absolute paths and separators.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("command-injection")
+def command_injection(f) -> CheckResult:
+    def run():
+        r = f.get("/tools/ping", params={"host": "127.0.0.1; id"})
+        if "uid=" in r.text and "gid=" in r.text:
+            return _one("command-injection", "User input reaches a shell command (RCE)", "critical",
+                        "GET /tools/ping?host=", "`; id` ran and returned uid=0(root)",
+                        "A03:2021 Injection",
+                        "Never pass input to a shell; use argument arrays and strict allowlists.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("ssrf")
+def ssrf(f) -> CheckResult:
+    def run():
+        r = f.get("/fetch", params={"url": "http://169.254.169.254/latest/meta-data/"})
+        if "ami-id" in r.text or "security-credentials" in r.text:
+            return _one("ssrf", "The server fetches attacker-chosen internal URLs (SSRF)", "high",
+                        "GET /fetch?url=", "reached the cloud metadata endpoint and returned credentials",
+                        "A10:2021 Server-Side Request Forgery",
+                        "Allowlist outbound hosts; block private, loopback and link-local ranges.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("unrestricted-upload")
+def unrestricted_upload(f) -> CheckResult:
+    def run():
+        r = f.post("/upload", data={"filename": "shell.php"})
+        if r.status == 200 and "stored" in r.text.lower():
+            return _one("unrestricted-upload", "Dangerous file types can be uploaded", "high",
+                        "POST /upload", "a .php file was accepted and stored",
+                        "A04:2021 Insecure Design",
+                        "Allowlist extensions and content types; store uploads off the web root.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("csrf")
+def csrf(f) -> CheckResult:
+    def run():
+        r = f.post("/transfer", data={"amount": "5000"})  # no CSRF token
+        if r.status == 200 and "transferred" in r.text.lower():
+            return _one("csrf", "A state-changing action has no CSRF protection", "medium",
+                        "POST /transfer", "a transfer went through with no CSRF token",
+                        "A01:2021 Broken Access Control",
+                        "Require a per-session CSRF token on state-changing requests; set SameSite cookies.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("clickjacking")
+def clickjacking(f) -> CheckResult:
+    def run():
+        r = f.get("/")
+        xfo = r.header("X-Frame-Options")
+        csp = (r.header("Content-Security-Policy") or "").lower()
+        if not xfo and "frame-ancestors" not in csp:
+            return _one("clickjacking", "The page can be embedded in a frame (clickjacking)", "medium",
+                        "GET /", "no X-Frame-Options and no CSP frame-ancestors",
+                        "A05:2021 Security Misconfiguration",
+                        "Set X-Frame-Options: DENY or CSP frame-ancestors 'none'.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("weak-jwt")
+def weak_jwt(f) -> CheckResult:
+    def run():
+        def part(obj):
+            return base64.urlsafe_b64encode(json.dumps(obj).encode()).rstrip(b"=").decode()
+        forged = f"{part({'alg': 'none', 'typ': 'JWT'})}.{part({'user': 'admin'})}."
+        r = f.get("/account", params={"token": forged})
+        if r.status == 200 and "admin" in r.text.lower():
+            return _one("weak-jwt", "Unsigned (alg:none) tokens are accepted", "critical",
+                        "GET /account?token=", "a forged admin token with no signature was trusted",
+                        "A07:2021 Identification & Auth Failures",
+                        "Reject alg:none; verify the signature with a fixed server-side algorithm and key.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("user-enumeration")
+def user_enumeration(f) -> CheckResult:
+    def run():
+        known = f.post("/forgot", data={"email": "admin@shop.test"})
+        unknown = f.post("/forgot", data={"email": f"n{uuid.uuid4().hex}@shop.test"})
+        if known.status != unknown.status or known.text.strip() != unknown.text.strip():
+            return _one("user-enumeration", "The app reveals which emails are registered", "low",
+                        "POST /forgot", "known and unknown emails get different answers",
+                        "A07:2021 Identification & Auth Failures",
+                        "Return one identical response whether or not the account exists.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("exposed-admin")
+def exposed_admin(f) -> CheckResult:
+    def run():
+        r = f.get("/admin")
+        if r.status == 200 and "admin" in r.text.lower():
+            return _one("exposed-admin", "The admin panel is reachable without auth", "high",
+                        "GET /admin", "the admin page loaded with no session",
+                        "A01:2021 Broken Access Control",
+                        "Require an authenticated admin role; deny by default.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("version-disclosure")
+def version_disclosure(f) -> CheckResult:
+    def run():
+        r = f.get("/")
+        xpb = r.header("X-Powered-By") or ""
+        server = r.header("Server") or ""
+        leak = next((v for v in (xpb, server) if re.search(r"\d+\.\d+", v)), "")
+        if leak:
+            return _one("version-disclosure", "Response headers leak software versions", "low",
+                        "GET /", f"header advertises `{leak}`", "A05:2021 Security Misconfiguration",
+                        "Strip Server / X-Powered-By version banners so stacks aren't fingerprinted.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("insecure-cookie")
+def insecure_cookie(f) -> CheckResult:
+    def run():
+        r = f.get("/")
+        sc = r.header("Set-Cookie")
+        if sc and ("httponly" not in sc.lower() or "secure" not in sc.lower()):
+            return _one("insecure-cookie", "A session cookie is missing security flags", "medium",
+                        "GET /", "Set-Cookie without HttpOnly/Secure/SameSite",
+                        "A05:2021 Security Misconfiguration",
+                        "Set HttpOnly, Secure and SameSite on session cookies.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("mass-assignment")
+def mass_assignment(f) -> CheckResult:
+    def run():
+        r = f.post("/profile/update", data={"name": "Yas", "role": "admin"})
+        if '"role": "admin"' in r.text or '"role":"admin"' in r.text:
+            return _one("mass-assignment", "Extra fields like role can be set from the request", "high",
+                        "POST /profile/update", "sending role=admin escalated the account",
+                        "A04:2021 Insecure Design",
+                        "Bind only an explicit allowlist of fields; never trust client-supplied roles.")
         return CheckResult()
     return _safe(run)

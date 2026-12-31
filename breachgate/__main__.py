@@ -1,13 +1,13 @@
-"""Command line for PreFlight — test your own app like a hacker before you ship it.
+"""Command line for BreachGate — test your own app like a hacker before you ship it.
 
-  python -m preflight demo [--hardened] [--format table|json] [--report out.html]
+  python -m breachgate demo [--hardened] [--format table|json] [--report out.html]
         Scan the bundled vulnerable demo app (no network). --hardened scans the fixed one.
 
-  python -m preflight scan <url> [--i-am-authorized] [--only a,b] [--format] [--report]
+  python -m breachgate scan <url> [--i-am-authorized] [--only a,b] [--format] [--report]
         Scan a running app. Non-local targets need --i-am-authorized.
 
-  python -m preflight checks     List the checks.
-  python -m preflight build      Rewrite docs/CHECKS.md and the sample result.
+  python -m breachgate checks     List the checks.
+  python -m breachgate build      Rewrite docs/CHECKS.md and the sample result.
 
 `demo` and `scan` exit 1 when the verdict is DON'T SHIP, so they gate a pipeline.
 """
@@ -54,7 +54,7 @@ def _demo_fetcher(hardened: bool):
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
-        prog="preflight", description="Attack your own web app like a hacker before you ship it.")
+        prog="breachgate", description="Attack your own web app like a hacker before you ship it.")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     d = sub.add_parser("demo")
