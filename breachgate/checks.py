@@ -374,3 +374,78 @@ def mass_assignment(f) -> CheckResult:
                         "Bind only an explicit allowlist of fields; never trust client-supplied roles.")
         return CheckResult()
     return _safe(run)
+
+
+_OLD_LIBS = [
+    (r"jquery[-.]?1\.\d", "jQuery 1.x (known XSS/prototype CVEs)"),
+    (r"angular[-.]?1\.\d", "AngularJS 1.x (end of life, no security fixes)"),
+    (r"bootstrap[-.]?3\.\d", "Bootstrap 3.x (known XSS CVEs)"),
+]
+
+
+@check("outdated-component")
+def outdated_component(f) -> CheckResult:
+    def run():
+        r = f.get("/")
+        for pat, desc in _OLD_LIBS:
+            if re.search(pat, r.text, re.I):
+                return _one("outdated-component", "A known-vulnerable front-end library is loaded", "medium",
+                            "GET /", f"page references {desc}", "A06:2021 Vulnerable & Outdated Components",
+                            "Upgrade the component to a supported version; track CVEs for your dependencies.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("negative-quantity")
+def negative_quantity(f) -> CheckResult:
+    def run():
+        r = f.post("/cart/total", data={"quantity": "-5"})
+        if "-" in r.text and "$" in r.text:
+            return _one("negative-quantity", "A negative quantity produces a negative charge", "high",
+                        "POST /cart/total", "quantity -5 returned a negative total (refund exploit)",
+                        "A04:2021 Insecure Design",
+                        "Validate quantities and amounts server-side; reject values below the minimum.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("business-logic-bypass")
+def business_logic_bypass(f) -> CheckResult:
+    def run():
+        # Confirm an order without going through the payment step first.
+        r = f.post("/order/confirm", data={"order": "2"})
+        if r.status == 200 and "confirmed" in r.text.lower():
+            return _one("business-logic-bypass", "A checkout step can be skipped (confirm without paying)",
+                        "high", "POST /order/confirm", "an order was confirmed with no prior payment",
+                        "A04:2021 Insecure Design",
+                        "Enforce the workflow server-side; verify each prerequisite step and its state.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("session-fixation")
+def session_fixation(f) -> CheckResult:
+    def run():
+        planted = "attacker-fixed-sid"
+        r = f.post("/session/login", data={}, headers={"Cookie": f"session={planted}"})
+        sc = r.header("Set-Cookie") or ""
+        if planted in sc:
+            return _one("session-fixation", "The session id is not rotated on login (fixation)", "medium",
+                        "POST /session/login", "a pre-set session id survived authentication",
+                        "A07:2021 Identification & Auth Failures",
+                        "Issue a fresh session id on every login and invalidate the old one.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("weak-password-reset")
+def weak_password_reset(f) -> CheckResult:
+    def run():
+        r = f.post("/reset", data={"token": "000000", "password": "newpass123"})
+        if r.status == 200 and "changed" in r.text.lower():
+            return _one("weak-password-reset", "The password-reset token is guessable", "high",
+                        "POST /reset", "a trivial token (000000) reset the password",
+                        "A07:2021 Identification & Auth Failures",
+                        "Use long random single-use tokens that expire; rate-limit reset attempts.")
+        return CheckResult()
+    return _safe(run)

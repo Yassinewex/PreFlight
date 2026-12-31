@@ -4,7 +4,7 @@
 
 **Attack your own web app like a hacker — before you put it on the internet.**
 
-BreachGate runs the break-ins a real attacker would try — **24 checks** across six families (injection,
+BreachGate runs the break-ins a real attacker would try — **29 checks** across six families (injection,
 broken access, auth, secrets/SSRF, misconfig, app logic) — against your app, then gives one answer: **SHIP ✅ or DON'T SHIP ❌.**
 
 [![tests](https://github.com/Yassinewex/BreachGate/actions/workflows/tests.yml/badge.svg)](https://github.com/Yassinewex/BreachGate/actions/workflows/tests.yml)
@@ -13,7 +13,7 @@ broken access, auth, secrets/SSRF, misconfig, app logic) — against your app, t
 ![vibe-code safe](https://img.shields.io/badge/for-vibe--coded%20apps-2ea36b)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB)
 
-<img src="docs/images/flow.svg" alt="BreachGate sends 24 attack checks across six families at your not-yet-live app, scores the result, and returns a verdict: ship it if clean, or a report of what to fix." width="920">
+<img src="docs/images/flow.svg" alt="BreachGate sends 29 attack checks across six families at your not-yet-live app, scores the result, and returns a verdict: ship it if clean, or a report of what to fix." width="920">
 
 [Try it in 20 seconds](#-try-it-in-20-seconds) · [What it attacks](#-what-it-attacks) · [The verdict](#-the-verdict) · [Only scan your own](#️-only-scan-what-you-own) · [With my other projects](#-with-my-other-projects)
 
@@ -52,7 +52,7 @@ You get this (and it exits non-zero, so a pipeline stops here):
   critical weak-jwt               GET /account?token=
   high     broken-access-control  GET /api/order/2
   ...
-✗ DON'T SHIP — score 0/100 — 5 critical, 10 high, 7 medium, 2 low  (24 checks, 15 blocking)
+✗ DON'T SHIP — score 0/100 — 5 critical, 13 high, 9 medium, 2 low  (29 checks, 18 blocking)
 ```
 
 Now scan the **fixed** version of the same app:
@@ -72,7 +72,7 @@ python -m breachgate demo --hardened       →   ✓ SHIP — score 100/100
 
 ## 🎯 What it attacks
 
-**24 checks** across six attack families — the holes a quickly-built or AI-generated app ships with most often.
+**29 checks** across six attack families — the holes a quickly-built or AI-generated app ships with most often.
 Each is light and non-destructive (a probe or two), so running the whole set against your own app is safe.
 Every check maps to the OWASP Top 10. Full list with evidence in **[docs/CHECKS.md](docs/CHECKS.md)**.
 
@@ -80,10 +80,10 @@ Every check maps to the OWASP Top 10. Full list with evidence in **[docs/CHECKS.
 |---|---|
 | 💉 **Injection** | SQL injection · command injection (RCE) · reflected XSS · path traversal |
 | 🚪 **Broken access** | IDOR · exposed admin panel · mass assignment · price tampering |
-| 🔑 **Authentication** | default credentials · unsigned (alg:none) JWT · no rate limit · user enumeration |
+| 🔑 **Authentication** | default credentials · unsigned (alg:none) JWT · no rate limit · user enumeration · session fixation · guessable password-reset token |
 | 🗝️ **Secrets / SSRF** | exposed API key · SSRF to cloud metadata · verbose error / stack-trace leak |
-| ⚙️ **Misconfiguration** | missing security headers · CORS reflects any origin · clickjacking · insecure cookie · version disclosure |
-| 🧠 **App logic** | prompt injection · open redirect · unrestricted file upload · missing CSRF protection |
+| ⚙️ **Misconfiguration** | missing security headers · CORS reflects any origin · clickjacking · insecure cookie · version disclosure · outdated front-end library (CVEs) |
+| 🧠 **Business & app logic** | prompt injection · open redirect · unrestricted file upload · missing CSRF protection · checkout-step bypass · negative-quantity refund |
 
 Each is **critical / high / medium / low** by impact. Adding one is a single function with an `@check`
 decorator — the verdict, the coverage list and the report pick it up automatically.
@@ -118,9 +118,9 @@ This is what makes BreachGate a **defensive** tool — you run it on your own ap
 ---
 
 ## 📊 Honest about what it is
-- The engine, the 24 checks, the verdict and the report are the original work here, and it's fully tested (35 tests).
+- The engine, the 29 checks, the verdict and the report are the original work here, and it's fully tested (40 tests).
 - **No false confidence.** The report ends with a coverage list — every check, ✓ clean or ✗ flagged — and says plainly that a clean result means *these* checks passed on the paths it reached, not that the app is secure. Untested routes and business logic can still hold flaws.
-- It's a focused DAST: 24 high-value checks mapped to the OWASP Top 10 — a strong pre-launch gate, not a replacement for OWASP ZAP or Burp on a mature app.
+- It's a focused DAST: 29 high-value checks mapped to the OWASP Top 10 — a strong pre-launch gate, not a replacement for OWASP ZAP or Burp on a mature app.
 - The numbers above come from the **bundled demo app**, which is deterministic. On a real target the findings are whatever your app actually does.
 - It tests the running app from the outside. It does not read your source — that's [DevSecOps-Pipeline](https://github.com/Yassinewex/DevSecOps-Pipeline)'s job.
 
@@ -151,9 +151,9 @@ the attack → the alert goes to the SOC → Red-Team-Lab proves whether the def
 
 | Test | What it checks |
 |---|---|
-| Each of 24 attacks | Fires on the vulnerable demo, stays silent on the hardened one (no false positives) |
-| Verdict | Vulnerable = DON'T SHIP / 0 (5 crit, 10 high, 7 med, 2 low); hardened = SHIP / 100 |
-| Coverage | Every check reported; nothing clean on vulnerable, all 24 clean on hardened |
+| Each of 29 attacks | Fires on the vulnerable demo, stays silent on the hardened one (no false positives) |
+| Verdict | Vulnerable = DON'T SHIP / 0 (5 crit, 13 high, 9 med, 2 low); hardened = SHIP / 100 |
+| Coverage | Every check reported; nothing clean on vulnerable, all 29 clean on hardened |
 | Gate | Local targets allowed; remote refused without `--i-am-authorized` |
 | Docs | `CHECKS.md` and the sample result match the engine |
 | Lint | `ruff` clean |
@@ -170,5 +170,6 @@ docs/        the attack catalog and the diagram
 
 ## 🎓 Skills shown
 Web app security · DAST · OWASP Top 10 · SQL & command injection (RCE) · XSS · path traversal · SSRF ·
-access control / IDOR · JWT / auth flaws · CSRF · mass assignment · prompt-injection testing ·
+access control / IDOR · JWT / auth flaws · session fixation · password-reset security · CSRF · mass assignment ·
+business-logic abuse · vulnerable-component detection · prompt-injection testing ·
 security gates · ethical scoping · Python · continuous testing

@@ -34,11 +34,26 @@ class ClientFetcher:
     def _resp(self, r) -> Resp:
         return Resp(r.status_code, dict(r.headers), r.get_data(as_text=True))
 
+    def _seed_cookies(self, headers):
+        """The test client uses a cookie jar, not the Cookie header — seed it so a
+        caller can set a cookie the same way it would against a real server."""
+        if not headers:
+            return
+        cookie = headers.get("Cookie") or headers.get("cookie")
+        if not cookie:
+            return
+        for pair in cookie.split(";"):
+            if "=" in pair:
+                k, v = pair.strip().split("=", 1)
+                self.client.set_cookie(k, v)
+
     def get(self, path, params=None, headers=None, allow_redirects=False):
+        self._seed_cookies(headers)
         return self._resp(self.client.get(path, query_string=params, headers=headers,
                                           follow_redirects=allow_redirects))
 
     def post(self, path, data=None, json=None, headers=None):
+        self._seed_cookies(headers)
         return self._resp(self.client.post(path, data=data, json=json, headers=headers))
 
 

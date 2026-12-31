@@ -67,7 +67,9 @@ def create_app(hardened: bool = False) -> Flask:
 
     @app.route("/")
     def home():
-        page = "<h1>NorthBank Shop</h1><p>Welcome. <a href='/search?q=shoes'>search</a></p>"
+        lib = "jquery-3.7.1.min.js" if hardened else "jquery-1.8.2.min.js"  # old lib = known CVEs
+        page = (f"<h1>NorthBank Shop</h1><p>Welcome. <a href='/search?q=shoes'>search</a></p>"
+                f"<script src='/static/js/{lib}'></script>")
         if not hardened:
             page += f"\n<!-- payment key: {LEAKED_KEY} -->\n<script>const STRIPE_KEY='{LEAKED_KEY}';</script>"
         resp = make_response(page)
@@ -239,6 +241,44 @@ def create_app(hardened: bool = False) -> Flask:
             data = {k: v for k, v in data.items() if k in {"name", "bio"}}  # bind only safe fields
         role = data.get("role", "user")
         return jsonify(updated=sorted(data.keys()), role=role)  # vulnerable: role from the request body
+
+    @app.route("/cart/total", methods=["POST"])
+    def cart_total():
+        try:
+            qty = int(request.form.get("quantity", "1"))
+        except ValueError:
+            return "Invalid quantity", 400
+        if hardened and qty < 1:
+            return "Quantity must be positive", 400         # business rule enforced
+        return f"Total: ${100.0 * qty:.2f}"                 # vulnerable: negative qty -> negative total
+
+    @app.route("/order/confirm", methods=["POST"])
+    def order_confirm():
+        oid = request.form.get("order", "1")
+        if hardened and not session.get("paid"):
+            return "Payment required", 402                  # can't confirm before paying
+        return f"Order {oid} confirmed and shipping"        # vulnerable: skips the payment step
+
+    @app.route("/session/login", methods=["POST"])
+    def session_login():
+        sent = request.cookies.get("session", "")
+        resp = make_response("Logged in")
+        if hardened:
+            resp.set_cookie("session", "rotated-after-login", httponly=True, secure=True, samesite="Strict")
+        else:
+            resp.set_cookie("session", sent or "new")       # vulnerable: keeps a pre-login (attacker) id
+        return resp
+
+    @app.route("/reset", methods=["POST"])
+    def reset():
+        token = request.form.get("token", "")
+        if hardened:
+            if token != "s3rver-issued-unguessable-9f3a2b":
+                return "Invalid or expired token", 400      # strong, single-use token
+            return "Password changed"
+        if token in {"000000", "123456", "admin", "token", "reset"}:
+            return "Password changed"                       # vulnerable: guessable reset token works
+        return "Invalid token", 400
 
     return app
 

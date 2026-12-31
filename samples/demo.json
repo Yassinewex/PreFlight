@@ -2,7 +2,7 @@
   "target": "http://demo.local (bundled vulnerable app)",
   "verdict": "BLOCK",
   "score": 0,
-  "checks_run": 24,
+  "checks_run": 29,
   "checks_run_ids": [
     "security-headers",
     "sql-injection",
@@ -27,14 +27,19 @@
     "exposed-admin",
     "version-disclosure",
     "insecure-cookie",
-    "mass-assignment"
+    "mass-assignment",
+    "outdated-component",
+    "negative-quantity",
+    "business-logic-bypass",
+    "session-fixation",
+    "weak-password-reset"
   ],
   "clean_checks": [],
-  "blocking": 15,
+  "blocking": 18,
   "counts": {
     "critical": 5,
-    "high": 10,
-    "medium": 7,
+    "high": 13,
+    "medium": 9,
     "low": 2,
     "info": 0
   },
@@ -94,6 +99,15 @@
       "fix": "Check ownership on every object; deny by default."
     },
     {
+      "check": "business-logic-bypass",
+      "title": "A checkout step can be skipped (confirm without paying)",
+      "severity": "high",
+      "where": "POST /order/confirm",
+      "evidence": "an order was confirmed with no prior payment",
+      "owasp": "A04:2021 Insecure Design",
+      "fix": "Enforce the workflow server-side; verify each prerequisite step and its state."
+    },
+    {
       "check": "cors-misconfig",
       "title": "CORS reflects any origin with credentials",
       "severity": "high",
@@ -128,6 +142,15 @@
       "evidence": "sending role=admin escalated the account",
       "owasp": "A04:2021 Insecure Design",
       "fix": "Bind only an explicit allowlist of fields; never trust client-supplied roles."
+    },
+    {
+      "check": "negative-quantity",
+      "title": "A negative quantity produces a negative charge",
+      "severity": "high",
+      "where": "POST /cart/total",
+      "evidence": "quantity -5 returned a negative total (refund exploit)",
+      "owasp": "A04:2021 Insecure Design",
+      "fix": "Validate quantities and amounts server-side; reject values below the minimum."
     },
     {
       "check": "price-tampering",
@@ -175,6 +198,15 @@
       "fix": "Allowlist extensions and content types; store uploads off the web root."
     },
     {
+      "check": "weak-password-reset",
+      "title": "The password-reset token is guessable",
+      "severity": "high",
+      "where": "POST /reset",
+      "evidence": "a trivial token (000000) reset the password",
+      "owasp": "A07:2021 Identification & Auth Failures",
+      "fix": "Use long random single-use tokens that expire; rate-limit reset attempts."
+    },
+    {
       "check": "clickjacking",
       "title": "The page can be embedded in a frame (clickjacking)",
       "severity": "medium",
@@ -220,6 +252,15 @@
       "fix": "Allow only same-site paths, or an explicit allowlist of hosts."
     },
     {
+      "check": "outdated-component",
+      "title": "A known-vulnerable front-end library is loaded",
+      "severity": "medium",
+      "where": "GET /",
+      "evidence": "page references jQuery 1.x (known XSS/prototype CVEs)",
+      "owasp": "A06:2021 Vulnerable & Outdated Components",
+      "fix": "Upgrade the component to a supported version; track CVEs for your dependencies."
+    },
+    {
       "check": "security-headers",
       "title": "Security headers are missing",
       "severity": "medium",
@@ -227,6 +268,15 @@
       "evidence": "Content-Security-Policy (no protection against injected scripts); X-Content-Type-Options (the browser may MIME-sniff responses); Strict-Transport-Security (HTTPS is not enforced); Referrer-Policy (the full URL leaks to other sites)",
       "owasp": "A05:2021 Security Misconfiguration",
       "fix": "Set CSP, HSTS, X-Frame-Options and X-Content-Type-Options on every response."
+    },
+    {
+      "check": "session-fixation",
+      "title": "The session id is not rotated on login (fixation)",
+      "severity": "medium",
+      "where": "POST /session/login",
+      "evidence": "a pre-set session id survived authentication",
+      "owasp": "A07:2021 Identification & Auth Failures",
+      "fix": "Issue a fresh session id on every login and invalidate the old one."
     },
     {
       "check": "verbose-errors",
