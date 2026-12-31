@@ -15,7 +15,7 @@ broken access, auth, secrets/SSRF, misconfig, app logic) — against your app, t
 
 <img src="docs/images/flow.svg" alt="BreachGate sends 33 attack checks across six families at your not-yet-live app, scores the result, and returns a verdict: ship it if clean, or a report of what to fix." width="920">
 
-[Try it in 20 seconds](#-try-it-in-20-seconds) · [What it attacks](#-what-it-attacks) · [The verdict](#-the-verdict) · [Only scan your own](#️-only-scan-what-you-own) · [With my other projects](#-with-my-other-projects)
+[Try it in 20 seconds](#-try-it-in-20-seconds) · [What it attacks](#-what-it-attacks) · [The verdict](#-the-verdict) · [Scan a real site](#-scan-a-real-site-your-own-or-one-youre-authorized-to-test) · [With my other projects](#-with-my-other-projects)
 
 </div>
 
@@ -103,17 +103,33 @@ in CI: `breachgate scan` exits non-zero on a block, so it can stop a deploy on i
 
 ---
 
-## 🛡️ Only scan what you own
+## 🌐 Scan a real site (your own, or one you're authorized to test)
+
+Point it at a live site — your own, or a client's where you have **written permission** (a pentest
+engagement). Pass a full URL or just the host; a bare host is completed for you:
+
+```
+python -m breachgate scan shop.example.com --i-am-authorized
+python -m breachgate scan https://shop.example.com --report report.html --i-am-authorized
+```
+
+A **staging copy is safer than production**: the checks send real requests — they upload a test file,
+try a tiny transfer, submit a reset — so run it at a quiet time and review the site afterwards.
+
+## 🛡️ Only scan what you own or may test
 
 Scanning a system you don't own or have written permission to test is **illegal** in most countries. BreachGate
-enforces this: a non-local target is **refused** unless you pass `--i-am-authorized` to confirm it's yours.
+enforces this: any non-local target is **refused** unless you pass `--i-am-authorized`, your explicit statement
+that you own it or hold permission to test it.
 
 ```
 python -m breachgate scan https://example.com
-→ Refusing to scan: it is not a local target. Scan only systems you own or have permission to test.
+→ Refusing to scan https://example.com: it is not a local target.
+  Scan only systems you own or have written permission to test.
 ```
 
-This is what makes BreachGate a **defensive** tool — you run it on your own app, before you ship it.
+Localhost is always allowed; everything else needs that flag. That gate is what keeps BreachGate a
+**defensive** tool — for your own apps before launch, or authorized security testing.
 
 ---
 

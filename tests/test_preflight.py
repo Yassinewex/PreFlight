@@ -5,7 +5,7 @@ files are up to date.
 import pytest
 
 from breachgate import __main__ as cli
-from breachgate.authz import NotAuthorized, ensure_authorized, is_local
+from breachgate.authz import NotAuthorized, ensure_authorized, is_local, normalize_target
 from breachgate.checks import REGISTRY
 from breachgate.docs import build
 from breachgate.http import ClientFetcher, Resp
@@ -79,6 +79,16 @@ def test_gate_blocks_remote_without_permission():
         ensure_authorized("https://example.com", authorized=False)
     ensure_authorized("https://example.com", authorized=True)  # explicit yes is allowed
     ensure_authorized("http://localhost:8000", authorized=False)  # local is always allowed
+
+
+def test_normalize_target_accepts_a_bare_host():
+    assert normalize_target("shop.example.com") == "https://shop.example.com"
+    assert normalize_target("shop.example.com/app") == "https://shop.example.com/app"
+    assert normalize_target("https://x.com") == "https://x.com"   # a full URL is left alone
+    assert normalize_target("localhost:5000") == "http://localhost:5000"  # local -> http
+    # a bare remote host still needs the flag
+    with pytest.raises(NotAuthorized):
+        ensure_authorized(normalize_target("acme.com"), authorized=False)
 
 
 # ------------------------------------------------------------------ http + report + docs

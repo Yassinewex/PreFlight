@@ -18,7 +18,7 @@ import json
 import sys
 from pathlib import Path
 
-from .authz import NotAuthorized, ensure_authorized
+from .authz import NotAuthorized, ensure_authorized, normalize_target
 from .checks import REGISTRY
 from .docs import build as build_docs
 from .http import ClientFetcher, RequestsFetcher
@@ -63,8 +63,9 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--report")
 
     s = sub.add_parser("scan")
-    s.add_argument("url")
-    s.add_argument("--i-am-authorized", action="store_true", dest="authorized")
+    s.add_argument("url", help="a full URL or a bare host, e.g. https://shop.example.com or shop.example.com")
+    s.add_argument("--i-am-authorized", action="store_true", dest="authorized",
+                   help="confirm you own the target or have written permission to test it (required off localhost)")
     s.add_argument("--only", help="comma-separated check ids")
     s.add_argument("--format", choices=["table", "json"], default="table")
     s.add_argument("--report")
@@ -91,13 +92,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if r.verdict == "SHIP" else 1
 
     if args.cmd == "scan":
+        url = normalize_target(args.url)   # accept a bare host or a full URL
         try:
-            ensure_authorized(args.url, args.authorized)
+            ensure_authorized(url, args.authorized)
         except NotAuthorized as e:
             print(str(e), file=sys.stderr)
             return 2
         only = [x.strip() for x in args.only.split(",")] if args.only else None
-        r = run(RequestsFetcher(args.url), target=args.url, only=only)
+        r = run(RequestsFetcher(url), target=url, only=only)
         _emit(r, args.format, args.report)
         return 0 if r.verdict == "SHIP" else 1
 
