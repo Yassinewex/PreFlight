@@ -2,7 +2,10 @@
 the verdict and score are honest, the authorization gate holds, and the generated
 files are up to date.
 """
+import threading
+
 import pytest
+from werkzeug.serving import make_server
 
 from breachgate import __main__ as cli
 from breachgate.authz import NotAuthorized, ensure_authorized, is_local, normalize_target
@@ -11,6 +14,7 @@ from breachgate.docs import build
 from breachgate.http import ClientFetcher, Resp
 from breachgate.report import render
 from breachgate.scan import run
+from breachgate.web import create_web_app
 from targetapp.vulnerable_shop import create_app
 
 
@@ -112,3 +116,42 @@ def test_cli_exit_codes():
     assert cli.main(["demo"]) == 1               # vulnerable -> block
     assert cli.main(["demo", "--hardened"]) == 0  # fixed -> ship
     assert cli.main(["scan", "https://example.com"]) == 2  # refused: not authorized
+
+
+# ------------------------------------------------------------------ the web UI
+@pytest.fixture()
+def web():
+    return create_web_app().test_client()
+
+
+def test_web_page_serves(web):
+    r = web.get("/")
+    assert r.status_code == 200
+    body = r.get_data(as_text=True)
+    assert "BreachGate" in body
+    assert 'id="auth"' in body    # the authorization checkbox is on the page
+    assert 'id="url"' in body
+
+
+def test_web_scan_requires_a_url(web):
+    assert web.post("/api/scan", json={"url": ""}).status_code == 400
+
+
+def test_web_scan_refuses_remote_without_authorization(web):
+    r = web.post("/api/scan", json={"url": "example.com", "authorized": False})
+    assert r.status_code == 403
+    assert "not a local target" in r.get_json()["error"]
+
+
+def test_web_scan_runs_against_a_local_target(web):
+    srv = make_server("127.0.0.1", 0, create_app(hardened=False))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        r = web.post("/api/scan", json={"url": f"http://127.0.0.1:{srv.server_port}", "authorized": False})
+        assert r.status_code == 200
+        d = r.get_json()
+        assert d["verdict"] == "BLOCK"
+        assert d["counts"]["critical"] >= 1
+        assert "DON'T SHIP" in d["report_html"]
+    finally:
+        srv.shutdown()

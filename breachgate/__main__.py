@@ -6,6 +6,9 @@
   python -m breachgate scan <url> [--i-am-authorized] [--only a,b] [--format] [--report]
         Scan a running app. Non-local targets need --i-am-authorized.
 
+  python -m breachgate serve [--port 8000] [--host 127.0.0.1]
+        Start the web UI: type a target in the browser and read the verdict + fixes.
+
   python -m breachgate checks     List the checks.
   python -m breachgate build      Rewrite docs/CHECKS.md and the sample result.
 
@@ -70,6 +73,10 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--format", choices=["table", "json"], default="table")
     s.add_argument("--report")
 
+    w = sub.add_parser("serve")
+    w.add_argument("--host", default="127.0.0.1")
+    w.add_argument("--port", type=int, default=8000)
+
     sub.add_parser("checks")
     sub.add_parser("build")
     args = p.parse_args(argv)
@@ -83,6 +90,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "build":
         changed = build_docs()
         print("Updated: " + (", ".join(changed) if changed else "nothing to change"))
+        return 0
+
+    if args.cmd == "serve":
+        from .web import serve
+        serve(host=args.host, port=args.port)
         return 0
 
     if args.cmd == "demo":

@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BreachGate — attack your own app before a hacker does</title>
+<style>
+  :root{
+    --bg:#0a0d13; --bg2:#0e121b; --panel:#121825; --panel2:#161d2e;
+    --line:#222c42; --line2:#2b3650;
+    --ink:#e8ecf5; --muted:#93a0b8; --faint:#6b7691;
+    --brand:#ff4d5e; --brand-dim:#b23744;
+    --ship:#27d07f; --ship-dim:#176b45;
+    --crit:#ff4d5e; --high:#ff8a3d; --med:#ffd23f; --low:#6aa3ff; --info:#8b95a7;
+    --shadow:0 20px 60px rgba(0,0,0,.45);
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:
+      radial-gradient(1100px 520px at 82% -8%, rgba(255,77,94,.10), transparent 60%),
+      radial-gradient(900px 480px at 8% 108%, rgba(39,208,127,.08), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font:15px/1.55 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:40px 22px 72px}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+
+  header.top{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+  .logo{
+    width:46px;height:46px;border-radius:13px;flex:0 0 auto;display:grid;place-items:center;
+    background:linear-gradient(145deg,#1b2235,#0e1320);border:1px solid var(--line2);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .logo svg{width:26px;height:26px}
+  .brand h1{font-size:21px;margin:0;letter-spacing:.2px;font-weight:700}
+  .brand .sub{color:var(--muted);font-size:13px;margin-top:1px}
+  .ghlink{margin-left:auto;color:var(--faint);text-decoration:none;font-size:13px;
+    border:1px solid var(--line);padding:7px 12px;border-radius:9px}
+  .ghlink:hover{color:var(--ink);border-color:var(--line2)}
+
+  .lede{color:var(--muted);margin:16px 2px 24px;font-size:15px;max-width:72ch}
+
+  .card{
+    background:linear-gradient(180deg,var(--panel),var(--bg2));
+    border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:22px;
+  }
+  .scan .row{display:flex;gap:12px;flex-wrap:wrap}
+  .field{flex:1 1 360px;position:relative;display:flex;align-items:center}
+  .field .glyph{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--faint);
+    width:17px;height:17px;pointer-events:none}
+  input[type=url]{
+    width:100%;background:#0b0f18;border:1px solid var(--line2);color:var(--ink);
+    border-radius:11px;padding:15px 15px 15px 44px;font-size:15px;outline:none;transition:border-color .15s,box-shadow .15s;
+  }
+  input[type=url]::placeholder{color:#55607a}
+  input[type=url]:focus{border-color:var(--brand-dim);box-shadow:0 0 0 3px rgba(255,77,94,.14)}
+  button.scan-btn{
+    flex:0 0 auto;border:0;cursor:pointer;border-radius:11px;padding:0 26px;font-size:15px;font-weight:650;color:#fff;
+    background:linear-gradient(145deg,#ff5d6c,#e0394a);box-shadow:0 8px 24px rgba(255,77,94,.28);transition:transform .1s,filter .15s;
+  }
+  button.scan-btn:hover{filter:brightness(1.06)}
+  button.scan-btn:active{transform:translateY(1px)}
+  button.scan-btn:disabled{filter:grayscale(.5) brightness(.8);cursor:progress;box-shadow:none}
+
+  .consent{display:flex;gap:11px;align-items:flex-start;margin-top:16px;
+    background:#0b0f18;border:1px solid var(--line);border-radius:11px;padding:13px 15px}
+  .consent input{margin-top:3px;width:17px;height:17px;accent-color:var(--brand);flex:0 0 auto}
+  .consent label{color:var(--muted);font-size:13px;line-height:1.5}
+  .consent strong{color:var(--ink);font-weight:600}
+  .hint{color:var(--faint);font-size:12.5px;margin-top:12px}
+  .hint b{color:var(--muted);font-weight:600}
+
+  .err{display:none;margin-top:14px;background:rgba(255,77,94,.08);border:1px solid var(--brand-dim);
+    color:#ffb3bb;border-radius:11px;padding:12px 15px;font-size:13.5px}
+
+  /* loading */
+  .loading{display:none;margin-top:26px;text-align:center;color:var(--muted)}
+  .loading.on{display:block}
+  .spin{width:34px;height:34px;border-radius:50%;margin:0 auto 12px;
+    border:3px solid var(--line2);border-top-color:var(--brand);animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* results */
+  .results{display:none;margin-top:26px}
+  .results.on{display:block;animation:fade .3s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .verdict{display:flex;align-items:center;gap:20px;border-radius:var(--radius);padding:22px 24px;
+    border:1px solid var(--line2);background:var(--panel2)}
+  .verdict.block{border-color:var(--brand-dim);background:linear-gradient(145deg,rgba(255,77,94,.12),rgba(255,77,94,.03))}
+  .verdict.ship{border-color:var(--ship-dim);background:linear-gradient(145deg,rgba(39,208,127,.12),rgba(39,208,127,.03))}
+  .ring{flex:0 0 auto}
+  .verdict .vmain{flex:1 1 auto;min-width:0}
+  .vtag{font-size:24px;font-weight:800;letter-spacing:.3px;display:flex;align-items:center;gap:10px}
+  .verdict.block .vtag{color:#ff6675}
+  .verdict.ship .vtag{color:#36dd8c}
+  .vtarget{color:var(--muted);font-size:13px;margin-top:4px;word-break:break-all}
+  .vmeta{color:var(--faint);font-size:12.5px;margin-top:6px}
+  .vside{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+  .dl{border:1px solid var(--line2);background:#0d131f;color:var(--ink);cursor:pointer;
+    border-radius:10px;padding:10px 15px;font-size:13px;font-weight:600;text-decoration:none;text-align:center;
+    display:flex;align-items:center;gap:8px;justify-content:center;transition:border-color .15s,background .15s}
+  .dl:hover{border-color:var(--brand-dim);background:#111826}
+  .dl.ghost{color:var(--muted);font-weight:500}
+
+  .pills{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0 4px}
+  .pill{border:1px solid var(--line2);border-radius:999px;padding:6px 13px;font-size:12.5px;color:var(--muted);
+    display:flex;align-items:center;gap:7px;background:#0d131f}
+  .pill .dot{width:9px;height:9px;border-radius:50%}
+  .pill b{color:var(--ink);font-weight:650}
+  .d-crit{background:var(--crit)} .d-high{background:var(--high)} .d-med{background:var(--med)}
+  .d-low{background:var(--low)} .d-info{background:var(--info)}
+
+  .sec-h{display:flex;align-items:baseline;gap:10px;margin:26px 2px 12px}
+  .sec-h h3{margin:0;font-size:15px;font-weight:650}
+  .sec-h span{color:var(--faint);font-size:12.5px}
+
+  .finding{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden;background:#0d131f}
+  .finding>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:13px;padding:14px 16px}
+  .finding>summary::-webkit-details-marker{display:none}
+  .sev{flex:0 0 auto;width:74px;text-align:center;font-size:11px;font-weight:700;letter-spacing:.4px;
+    text-transform:uppercase;padding:4px 0;border-radius:6px;color:#0a0d13}
+  .sev.critical{background:var(--crit)} .sev.high{background:var(--high)}
+  .sev.medium{background:var(--med)} .sev.low{background:var(--low)} .sev.info{background:var(--info)}
+  .f-title{flex:1 1 auto;font-weight:600;min-width:0}
+  .f-owasp{flex:0 0 auto;color:var(--faint);font-size:11.5px;border:1px solid var(--line2);
+    padding:3px 8px;border-radius:6px}
+  .chev{flex:0 0 auto;color:var(--faint);transition:transform .2s}
+  .finding[open] .chev{transform:rotate(90deg)}
+  .f-body{padding:2px 16px 16px;border-top:1px solid var(--line)}
+  .f-row{margin-top:12px}
+  .f-row .k{color:var(--faint);font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .f-row .v{font-size:13.5px}
+  .f-row .v.ev{background:#080b11;border:1px solid var(--line);border-radius:8px;padding:10px 12px;
+    color:#cbd5ea;white-space:pre-wrap;word-break:break-word}
+  .fix{background:rgba(39,208,127,.07);border:1px solid var(--ship-dim);border-radius:8px;padding:11px 13px;color:#9ff0c6}
+  .fix .k{color:#4fd79a}
+
+  .cov{display:flex;flex-wrap:wrap;gap:7px}
+  .tag{font-size:11.5px;border-radius:7px;padding:5px 9px;border:1px solid var(--line);
+    color:var(--muted);background:#0d131f;display:flex;align-items:center;gap:6px}
+  .tag.pass{border-color:var(--ship-dim)} .tag.pass .m{color:var(--ship)}
+  .tag.fail{border-color:var(--brand-dim);color:#ffb3bb} .tag.fail .m{color:var(--brand)}
+  .tag .m{font-weight:700}
+
+  .disc{margin-top:22px;color:var(--faint);font-size:12.5px;line-height:1.6;
+    border-top:1px solid var(--line);padding-top:16px}
+  .allclear{text-align:center;padding:8px 0 2px;color:#9ff0c6}
+
+  footer{margin-top:34px;color:var(--faint);font-size:12px;text-align:center}
+  footer a{color:var(--muted);text-decoration:none}
+  footer a:hover{color:var(--ink)}
+  @media(max-width:560px){ .verdict{flex-direction:column;text-align:center} button.scan-btn{flex:1 1 100%;padding:14px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ff5d6c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2l7 3v6c0 4.4-3 8.3-7 9-4-0.7-7-4.6-7-9V5l7-3z"/><path d="M9 12l2 2 4-4"/>
+      </svg>
+    </div>
+    <div class="brand">
+      <h1>BreachGate</h1>
+      <div class="sub">Attack your own app like a hacker — before you ship it</div>
+    </div>
+    <a class="ghlink" href="https://github.com/Yassinewex/BreachGate" target="_blank" rel="noopener">GitHub ↗</a>
+  </header>
+
+  <p class="lede">Enter a site you own or are authorized to test. BreachGate runs
+    <b id="ncheck">33</b> real attacks across six families — injection, broken access, auth, secrets,
+    misconfiguration and business logic — then gives one verdict: <b>SHIP</b> or <b>DON'T SHIP</b>,
+    with every finding and how to fix it.</p>
+
+  <section class="card scan">
+    <form id="form" autocomplete="off">
+      <div class="row">
+        <div class="field">
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          <input id="url" type="url" inputmode="url" placeholder="shop.example.com  (or https://staging.example.com)"
+            aria-label="Target URL" required>
+        </div>
+        <button class="scan-btn" id="go" type="submit">Scan</button>
+      </div>
+      <div class="consent">
+        <input type="checkbox" id="auth" aria-label="Authorization">
+        <label for="auth"><strong>I own this site, or I have written permission to test it.</strong>
+          Scanning a system without authorization is illegal. Required for any target that is not localhost.</label>
+      </div>
+      <div class="hint"><b>Tip:</b> point it at a <b>staging</b> copy when you can — the checks send real
+        requests (a test upload, a tiny transfer, a reset), so run it at a quiet time and review the site after.</div>
+      <div class="err" id="err"></div>
+    </form>
+  </section>
+
+  <div class="loading" id="loading">
+    <div class="spin"></div>
+    <div>Attacking <span id="loadtarget" class="mono"></span> — running the checks…</div>
+  </div>
+
+  <section class="results" id="results"></section>
+
+  <footer>
+    BreachGate is a focused DAST gate, not a full pentest. A clean result means these checks passed on the
+    paths it reached — not that the app is unbreakable. ·
+    <a href="https://github.com/Yassinewex/BreachGate" target="_blank" rel="noopener">Yassinewex/BreachGate</a>
+  </footer>
+</div>
+
+<script>
+const SEV = ["critical","high","medium","low","info"];
+const $ = s => document.querySelector(s);
+const el = (t,c,txt) => { const e=document.createElement(t); if(c)e.className=c; if(txt!=null)e.textContent=txt; return e; };
+
+function ring(score, block){
+  const R=34, C=2*Math.PI*R, off=C*(1-score/100);
+  const col = block ? "#ff5d6c" : "#27d07f";
+  return `<svg class="ring" width="86" height="86" viewBox="0 0 86 86">
+    <circle cx="43" cy="43" r="${R}" stroke="#222c42" stroke-width="8" fill="none"/>
+    <circle cx="43" cy="43" r="${R}" stroke="${col}" stroke-width="8" fill="none" stroke-linecap="round"
+      stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"
+      transform="rotate(-90 43 43)"/>
+    <text x="43" y="40" text-anchor="middle" fill="#e8ecf5" font-size="20" font-weight="700">${score}</text>
+    <text x="43" y="56" text-anchor="middle" fill="#6b7691" font-size="10">/ 100</text></svg>`;
+}
+
+function render(d){
+  const R = $("#results"); R.innerHTML=""; R.classList.add("on");
+  const block = d.verdict !== "SHIP";
+  const c = d.counts;
+
+  const v = el("div","verdict "+(block?"block":"ship"));
+  v.innerHTML = ring(d.score, block);
+  const vm = el("div","vmain");
+  vm.innerHTML =
+    `<div class="vtag">${block?"✗ DON'T SHIP":"✓ SHIP IT"}</div>
+     <div class="vtarget">${d.target}</div>
+     <div class="vmeta">${d.checks_run} checks run · ${d.blocking} blocking (critical or high) ·
+       ${d.findings.length} finding${d.findings.length===1?"":"s"}</div>`;
+  v.appendChild(vm);
+  const side=el("div","vside");
+  const dl=el("a","dl","⤓ Download report");
+  dl.href="#"; dl.addEventListener("click",ev=>{ ev.preventDefault(); downloadReport(d); });
+  const dj=el("a","dl ghost","⤓ JSON");
+  dj.href="#"; dj.addEventListener("click",ev=>{ ev.preventDefault(); downloadJSON(d); });
+  side.appendChild(dl); side.appendChild(dj);
+  v.appendChild(side);
+  R.appendChild(v);
+
+  const pills = el("div","pills");
+  SEV.forEach(s=>{ if(c[s]){ const p=el("div","pill");
+    p.innerHTML=`<span class="dot d-${s}"></span><b>${c[s]}</b> ${s}`; pills.appendChild(p);} });
+  if(d.findings.length) R.appendChild(pills);
+
+  if(d.findings.length){
+    const h=el("div","sec-h"); h.innerHTML=`<h3>Findings</h3><span>worst first</span>`; R.appendChild(h);
+    d.findings.forEach(f=>{
+      const det=el("details","finding"); if(f.severity==="critical"||f.severity==="high") det.open=true;
+      const sum=el("summary");
+      sum.innerHTML=`<span class="sev ${f.severity}">${f.severity}</span>
+        <span class="f-title"></span><span class="f-owasp">${f.owasp||""}</span>
+        <span class="chev">›</span>`;
+      sum.querySelector(".f-title").textContent=f.title;
+      const body=el("div","f-body");
+      body.appendChild(rowHTML("Where", f.where, true));
+      if(f.evidence) body.appendChild(rowHTML("Evidence", f.evidence, true));
+      const fix=el("div","f-row fix");
+      fix.innerHTML=`<div class="k">Fix</div><div class="v"></div>`;
+      fix.querySelector(".v").textContent=f.fix;
+      body.appendChild(fix);
+      det.appendChild(sum); det.appendChild(body); R.appendChild(det);
+    });
+  } else {
+    R.appendChild(el("div","allclear","No findings — every check passed on the paths BreachGate reached."));
+  }
+
+  // coverage
+  const flagged = new Set(d.findings.map(f=>f.check));
+  const ran = d.checks_run_ids || [];
+  const ch=el("div","sec-h");
+  ch.innerHTML=`<h3>Coverage</h3><span>${ran.length-flagged.size} clean · ${flagged.size} flagged</span>`;
+  R.appendChild(ch);
+  const cov=el("div","cov");
+  ran.forEach(id=>{ const bad=flagged.has(id); const t=el("div","tag "+(bad?"fail":"pass"));
+    t.innerHTML=`<span class="m">${bad?"✗":"✓"}</span>${id}`; cov.appendChild(t); });
+  R.appendChild(cov);
+
+  const disc=el("div","disc");
+  disc.textContent="A clean result means these "+ran.length+" checks passed on the routes BreachGate reached. "+
+    "It is not proof the app is secure — untested routes and business logic can still hold flaws. "+
+    "Treat this as a pre-launch gate, and add a manual pentest for anything sensitive.";
+  R.appendChild(disc);
+  R.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function slug(s){ return (s||"report").replace(/^https?:\/\//,"").replace(/[^a-z0-9]+/gi,"-").replace(/^-|-$/g,"").toLowerCase(); }
+function save(name, blob){ const u=URL.createObjectURL(blob); const a=document.createElement("a");
+  a.href=u; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(u),1500); }
+function downloadReport(d){
+  if(!d.report_html){ showErr("No report available for this scan."); return; }
+  save("breachgate-"+slug(d.target)+".html", new Blob([d.report_html],{type:"text/html"}));
+}
+function downloadJSON(d){
+  const copy=Object.assign({},d); delete copy.report_html;
+  save("breachgate-"+slug(d.target)+".json", new Blob([JSON.stringify(copy,null,2)],{type:"application/json"}));
+}
+function rowHTML(k,v,ev){ const r=el("div","f-row");
+  r.innerHTML=`<div class="k">${k}</div><div class="v ${ev?"ev":""}"></div>`;
+  r.querySelector(".v").textContent=v; return r; }
+
+function showErr(m){ const e=$("#err"); e.textContent=m; e.style.display="block"; }
+function clearErr(){ $("#err").style.display="none"; }
+
+$("#form").addEventListener("submit", async (e)=>{
+  e.preventDefault(); clearErr(); $("#results").classList.remove("on");
+  let url=$("#url").value.trim(); if(!url){ showErr("Enter a URL to scan."); return; }
+  const authorized=$("#auth").checked;
+  $("#loadtarget").textContent=url;
+  $("#loading").classList.add("on"); $("#go").disabled=true;
+  try{
+    const r=await fetch("/api/scan",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({url,authorized})});
+    const d=await r.json();
+    if(!r.ok){ showErr(d.error||("Scan failed ("+r.status+").")); return; }
+    render(d);
+  }catch(err){ showErr("Could not reach the scanner: "+err.message); }
+  finally{ $("#loading").classList.remove("on"); $("#go").disabled=false; }
+});
+</script>
+</body>
+</html>

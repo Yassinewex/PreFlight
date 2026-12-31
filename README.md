@@ -15,7 +15,7 @@ broken access, auth, secrets/SSRF, misconfig, app logic) — against your app, t
 
 <img src="docs/images/flow.svg" alt="BreachGate sends 33 attack checks across six families at your not-yet-live app, scores the result, and returns a verdict: ship it if clean, or a report of what to fix." width="920">
 
-[Try it in 20 seconds](#-try-it-in-20-seconds) · [What it attacks](#-what-it-attacks) · [The verdict](#-the-verdict) · [Scan a real site](#-scan-a-real-site-your-own-or-one-youre-authorized-to-test) · [With my other projects](#-with-my-other-projects)
+[Try it in 20 seconds](#-try-it-in-20-seconds) · [Web interface](#️-web-interface--scan-from-your-browser) · [What it attacks](#-what-it-attacks) · [The verdict](#-the-verdict) · [Scan a real site](#-scan-a-real-site-your-own-or-one-youre-authorized-to-test) · [With my other projects](#-with-my-other-projects)
 
 </div>
 
@@ -64,9 +64,28 @@ python -m breachgate demo --hardened       →   ✓ SHIP — score 100/100
 | Command | What it does |
 |---|---|
 | `python -m breachgate demo` | Attack the bundled vulnerable app (offline) |
+| `python -m breachgate serve` | Open the **web interface** in your browser |
 | `python -m breachgate scan <url> --i-am-authorized` | Attack **your** running app |
 | `python -m breachgate demo --report report.html` | Write the full HTML report |
 | `python -m breachgate checks` | List every attack it runs |
+
+---
+
+## 🖥️ Web interface — scan from your browser
+
+Prefer a UI to the terminal? Start the built-in web app, type a target, tick the authorization box,
+and read the verdict, every finding and its fix on the page — then download the full report.
+
+```
+python -m breachgate serve        →   BreachGate UI → http://127.0.0.1:8000
+```
+
+<div align="center">
+<img src="docs/images/web-ui.png" alt="The BreachGate web interface: a URL field with an authorization checkbox, and a DON'T SHIP verdict with a score of 0/100, severity counts, and expandable findings each showing where, evidence and a fix." width="880">
+</div>
+
+The authorization checkbox is **required** for any non-local target — same ethical gate as the CLI.
+The scanner runs on your own machine; the UI only talks to it.
 
 ---
 
