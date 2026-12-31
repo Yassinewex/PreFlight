@@ -20,7 +20,7 @@ import sqlite3
 import traceback
 from urllib.parse import urlparse
 
-from flask import Flask, jsonify, make_response, redirect, request, session
+from flask import Flask, jsonify, make_response, redirect, render_template_string, request, session
 
 LEAKED_KEY = "sk_live_51HxExampleKeyDoNotUseThisIsFake0000"  # pragma: allowlist secret
 KNOWN_EMAILS = {"admin@shop.test", "sara@shop.test"}
@@ -47,6 +47,7 @@ def create_app(hardened: bool = False) -> Flask:
     app.secret_key = "breachgate-demo"
     app.config["HARDENED"] = hardened
     login_hits: dict[str, int] = {}
+    redeemed: set[str] = set()
 
     @app.after_request
     def finish(resp):
@@ -327,6 +328,47 @@ def create_app(hardened: bool = False) -> Flask:
             return f"Loaded {obj}"
         obj = pickle.loads(raw)  # noqa: S301  vulnerable: unpickles attacker-controlled bytes
         return f"Loaded {obj}"
+
+    @app.route("/greet")
+    def greet():
+        name = request.args.get("name", "guest")
+        if hardened:
+            return f"<p>Hello {html.escape(name)}</p>"       # name is data, never a template
+        return render_template_string(f"<p>Hello {name}</p>")  # vulnerable: user input compiled (SSTI -> RCE)
+
+    @app.route("/api/auth", methods=["POST"])
+    def api_auth():
+        data = request.get_json(silent=True) or {}
+        user, pw = data.get("username"), data.get("password")
+        if hardened:
+            if not isinstance(user, str) or not isinstance(pw, str):
+                return jsonify(error="bad request"), 400      # reject operator objects like {"$ne": ""}
+            ok = user == "admin" and pw == "S7rong-Pw!x92q"
+            return (jsonify(token="ok") if ok else (jsonify(error="invalid"), 401))
+        # vulnerable: a Mongo-style operator object is truthy and slips past the check (NoSQL injection)
+        if user == "admin" and (pw == "admin" or isinstance(pw, dict)):
+            return jsonify(token="admin-session")
+        return jsonify(error="invalid"), 401
+
+    @app.route("/coupon/redeem", methods=["POST"])
+    def coupon_redeem():
+        code = request.form.get("code", "")
+        if code != "SAVE50":
+            return "Unknown coupon", 404
+        if hardened:
+            if code in redeemed:
+                return "Coupon already used", 409             # single-use enforced (no double-spend)
+            redeemed.add(code)
+            return "Coupon applied: -$50"
+        return "Coupon applied: -$50"                          # vulnerable: reusable -> race / double-spend
+
+    @app.route("/reset-link", methods=["POST"])
+    def reset_link():
+        if hardened:
+            base = "https://shop.test"                        # fixed, server-configured base URL
+        else:
+            base = f"https://{request.headers.get('Host', 'shop.test')}"  # vulnerable: trusts Host header
+        return f"Reset link: {base}/reset?token=abc123"
 
     return app
 

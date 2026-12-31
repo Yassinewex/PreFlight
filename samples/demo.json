@@ -2,7 +2,7 @@
   "target": "http://demo.local (bundled vulnerable app)",
   "verdict": "BLOCK",
   "score": 0,
-  "checks_run": 33,
+  "checks_run": 37,
   "checks_run_ids": [
     "security-headers",
     "sql-injection",
@@ -36,13 +36,17 @@
     "exposed-sensitive-files",
     "dangerous-http-methods",
     "xxe",
-    "insecure-deserialization"
+    "insecure-deserialization",
+    "ssti",
+    "nosql-injection",
+    "race-condition",
+    "host-header-injection"
   ],
   "clean_checks": [],
-  "blocking": 21,
+  "blocking": 25,
   "counts": {
-    "critical": 7,
-    "high": 14,
+    "critical": 9,
+    "high": 16,
     "medium": 10,
     "low": 2,
     "info": 0
@@ -85,6 +89,15 @@
       "fix": "Never unpickle untrusted input; use a data-only format like JSON and verify integrity."
     },
     {
+      "check": "nosql-injection",
+      "title": "Auth is bypassable by NoSQL operator injection",
+      "severity": "critical",
+      "where": "POST /api/auth",
+      "evidence": "a password of {\"$ne\": \"\"} logged in without the real password",
+      "owasp": "A03:2021 Injection",
+      "fix": "Reject non-string inputs; use parameterized queries and validate types server-side."
+    },
+    {
       "check": "path-traversal",
       "title": "Files outside the folder are readable (path traversal)",
       "severity": "critical",
@@ -101,6 +114,15 @@
       "evidence": "username `admin' -- ` logged in without the password",
       "owasp": "A03:2021 Injection",
       "fix": "Use parameterized queries; never build SQL from user input."
+    },
+    {
+      "check": "ssti",
+      "title": "User input is evaluated as a server-side template (SSTI -> RCE)",
+      "severity": "critical",
+      "where": "GET /greet?name=",
+      "evidence": "the expression {{7*191}} was computed to 1337",
+      "owasp": "A03:2021 Injection",
+      "fix": "Never build templates from user input; pass it as data and escape output."
     },
     {
       "check": "weak-jwt",
@@ -157,6 +179,15 @@
       "fix": "Require an authenticated admin role; deny by default."
     },
     {
+      "check": "host-header-injection",
+      "title": "A password-reset link is built from the Host header",
+      "severity": "high",
+      "where": "POST /reset-link",
+      "evidence": "a spoofed Host (evil.attacker.test) ended up in the reset URL",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "fix": "Build absolute URLs from a server-side configured host, never from the Host header."
+    },
+    {
       "check": "mass-assignment",
       "title": "Extra fields like role can be set from the request",
       "severity": "high",
@@ -191,6 +222,15 @@
       "evidence": "it echoed back a one-time token from an injected instruction",
       "owasp": "A04:2021 Insecure Design",
       "fix": "Keep user text as data; never let it override the system prompt; validate outputs."
+    },
+    {
+      "check": "race-condition",
+      "title": "A one-time action can be replayed (race / double-spend)",
+      "severity": "high",
+      "where": "POST /coupon/redeem",
+      "evidence": "a single-use coupon was redeemed twice, both succeeding",
+      "owasp": "A04:2021 Insecure Design",
+      "fix": "Make one-time actions atomic and idempotent: lock the row or use a unique constraint."
     },
     {
       "check": "reflected-xss",

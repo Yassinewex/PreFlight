@@ -511,3 +511,63 @@ def insecure_deserialization(f) -> CheckResult:
                         "Never unpickle untrusted input; use a data-only format like JSON and verify integrity.")
         return CheckResult()
     return _safe(run)
+
+
+@check("ssti")
+def ssti(f) -> CheckResult:
+    def run():
+        # {{7*191}} evaluates to 1337 only if user input is compiled as a template
+        r = f.get("/greet", params={"name": "{{7*191}}"})
+        if "1337" in r.text:
+            return _one("ssti", "User input is evaluated as a server-side template (SSTI -> RCE)",
+                        "critical", "GET /greet?name=", "the expression {{7*191}} was computed to 1337",
+                        "A03:2021 Injection",
+                        "Never build templates from user input; pass it as data and escape output.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("nosql-injection")
+def nosql_injection(f) -> CheckResult:
+    def run():
+        # an operator object instead of a password ({"$ne": ""}) must not authenticate
+        base = f.post("/api/auth", json={"username": "admin", "password": "wrong_" + uuid.uuid4().hex})
+        inj = f.post("/api/auth", json={"username": "admin", "password": {"$ne": ""}})
+        if inj.status == 200 and "token" in inj.text.lower() and "token" not in base.text.lower():
+            return _one("nosql-injection", "Auth is bypassable by NoSQL operator injection", "critical",
+                        "POST /api/auth", "a password of {\"$ne\": \"\"} logged in without the real password",
+                        "A03:2021 Injection",
+                        "Reject non-string inputs; use parameterized queries and validate types server-side.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("race-condition")
+def race_condition(f) -> CheckResult:
+    def run():
+        # a single-use coupon must not apply twice; redeeming it again must be refused
+        first = f.post("/coupon/redeem", data={"code": "SAVE50"})
+        second = f.post("/coupon/redeem", data={"code": "SAVE50"})
+        applied = "applied" in first.text.lower()
+        again = second.status == 200 and "applied" in second.text.lower()
+        if applied and again:
+            return _one("race-condition", "A one-time action can be replayed (race / double-spend)", "high",
+                        "POST /coupon/redeem", "a single-use coupon was redeemed twice, both succeeding",
+                        "A04:2021 Insecure Design",
+                        "Make one-time actions atomic and idempotent: lock the row or use a unique constraint.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("host-header-injection")
+def host_header_injection(f) -> CheckResult:
+    def run():
+        evil = "evil.attacker.test"
+        r = f.post("/reset-link", data={}, headers={"Host": evil})
+        if evil in r.text:
+            return _one("host-header-injection", "A password-reset link is built from the Host header", "high",
+                        "POST /reset-link", f"a spoofed Host ({evil}) ended up in the reset URL",
+                        "A05:2021 Security Misconfiguration",
+                        "Build absolute URLs from a server-side configured host, never from the Host header.")
+        return CheckResult()
+    return _safe(run)

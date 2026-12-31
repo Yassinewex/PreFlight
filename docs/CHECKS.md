@@ -3,7 +3,7 @@
 BreachGate runs these against your app, each one a light, non-destructive probe.
 A finding at **critical** or **high** blocks the ship verdict.
 
-**33 checks.** Below is what each found on the bundled vulnerable demo app.
+**37 checks.** Below is what each found on the bundled vulnerable demo app.
 
 | Check | Severity | Proven at | OWASP | Fix |
 |---|---|---|---|---|
@@ -11,18 +11,22 @@ A finding at **critical** or **high** blocks the ship verdict.
 | `exposed-secret` | critical | `GET /` | A05:2021 Security Misconfiguration | Keep keys server-side; never ship them to the browser; rotate the leaked one. |
 | `exposed-sensitive-files` | critical | `GET /.env` | A05:2021 Security Misconfiguration | Block dotfiles and VCS folders at the web server; keep them out of the web root. |
 | `insecure-deserialization` | critical | `POST /session/load` | A08:2021 Software & Data Integrity Failures | Never unpickle untrusted input; use a data-only format like JSON and verify integrity. |
+| `nosql-injection` | critical | `POST /api/auth` | A03:2021 Injection | Reject non-string inputs; use parameterized queries and validate types server-side. |
 | `path-traversal` | critical | `GET /download?file=` | A01:2021 Broken Access Control | Resolve to a safe base dir and reject `..`, absolute paths and separators. |
 | `sql-injection` | critical | `POST /login` | A03:2021 Injection | Use parameterized queries; never build SQL from user input. |
+| `ssti` | critical | `GET /greet?name=` | A03:2021 Injection | Never build templates from user input; pass it as data and escape output. |
 | `weak-jwt` | critical | `GET /account?token=` | A07:2021 Identification & Auth Failures | Reject alg:none; verify the signature with a fixed server-side algorithm and key. |
 | `broken-access-control` | high | `GET /api/order/2` | A01:2021 Broken Access Control | Check ownership on every object; deny by default. |
 | `business-logic-bypass` | high | `POST /order/confirm` | A04:2021 Insecure Design | Enforce the workflow server-side; verify each prerequisite step and its state. |
 | `cors-misconfig` | high | `GET / (Origin: evil)` | A05:2021 Security Misconfiguration | Allow only known origins; never reflect Origin with credentials. |
 | `default-credentials` | high | `POST /login` | A07:2021 Identification & Auth Failures | Force a strong password on first run; block known defaults. |
 | `exposed-admin` | high | `GET /admin` | A01:2021 Broken Access Control | Require an authenticated admin role; deny by default. |
+| `host-header-injection` | high | `POST /reset-link` | A05:2021 Security Misconfiguration | Build absolute URLs from a server-side configured host, never from the Host header. |
 | `mass-assignment` | high | `POST /profile/update` | A04:2021 Insecure Design | Bind only an explicit allowlist of fields; never trust client-supplied roles. |
 | `negative-quantity` | high | `POST /cart/total` | A04:2021 Insecure Design | Validate quantities and amounts server-side; reject values below the minimum. |
 | `price-tampering` | high | `POST /checkout` | A04:2021 Insecure Design | Compute prices and totals on the server; ignore client amounts. |
 | `prompt-injection` | high | `POST /assistant` | A04:2021 Insecure Design | Keep user text as data; never let it override the system prompt; validate outputs. |
+| `race-condition` | high | `POST /coupon/redeem` | A04:2021 Insecure Design | Make one-time actions atomic and idempotent: lock the row or use a unique constraint. |
 | `reflected-xss` | high | `GET /search?q=` | A03:2021 Injection | Escape output by context; add a Content-Security-Policy. |
 | `ssrf` | high | `GET /fetch?url=` | A10:2021 Server-Side Request Forgery | Allowlist outbound hosts; block private, loopback and link-local ranges. |
 | `unrestricted-upload` | high | `POST /upload` | A04:2021 Insecure Design | Allowlist extensions and content types; store uploads off the web root. |
