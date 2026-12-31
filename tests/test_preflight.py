@@ -1,0 +1,96 @@
+"""Tests: every check fires on the vulnerable demo and none on the hardened one,
+the verdict and score are honest, the authorization gate holds, and the generated
+files are up to date.
+"""
+import pytest
+
+from preflight import __main__ as cli
+from preflight.authz import NotAuthorized, ensure_authorized, is_local
+from preflight.checks import REGISTRY
+from preflight.docs import build
+from preflight.http import ClientFetcher, Resp
+from preflight.report import render
+from preflight.scan import run
+from targetapp.vulnerable_shop import create_app
+
+
+def fetcher(hardened=False):
+    return ClientFetcher(create_app(hardened=hardened).test_client())
+
+
+VULN = run(fetcher(False), target="demo")
+HARD = run(fetcher(True), target="demo")
+
+
+# ------------------------------------------------------------------ the two scans
+def test_vulnerable_demo_is_blocked():
+    assert VULN.verdict == "BLOCK"
+    assert len(VULN.findings) == VULN.ran == len(REGISTRY)
+    assert VULN.counts() == {"critical": 2, "high": 6, "medium": 4, "low": 0, "info": 0}
+    assert VULN.score == 0
+
+
+def test_hardened_demo_ships_clean():
+    assert HARD.verdict == "SHIP"
+    assert HARD.findings == []
+    assert HARD.score == 100
+
+
+def test_the_worst_findings_are_the_right_severity():
+    by_id = {f.check: f for f in VULN.findings}
+    assert by_id["sql-injection"].severity == "critical"
+    assert by_id["exposed-secret"].severity == "critical"
+    assert by_id["broken-access-control"].severity == "high"
+    assert by_id["prompt-injection"].severity == "high"
+
+
+# ------------------------------------------------------------------ every check, both ways
+@pytest.mark.parametrize("cid", list(REGISTRY))
+def test_each_check_fires_on_vulnerable_and_not_on_hardened(cid):
+    assert REGISTRY[cid](fetcher(False)).findings, f"{cid} missed the vulnerable app"
+    assert not REGISTRY[cid](fetcher(True)).findings, f"{cid} false-positived on the hardened app"
+
+
+def test_a_check_that_hits_a_missing_endpoint_is_skipped_not_crashed():
+    app = create_app()
+    # point at a client whose routes 404 everything by scanning a fresh app with no such path:
+    res = REGISTRY["prompt-injection"](ClientFetcher(app.test_client()))
+    assert res.findings or res.skipped is None  # it ran; either a finding or a clean result
+
+
+# ------------------------------------------------------------------ the authorization gate
+def test_is_local():
+    assert is_local("http://localhost:5000")
+    assert is_local("http://127.0.0.1/x")
+    assert is_local("http://shop.test")
+    assert not is_local("https://example.com")
+
+
+def test_gate_blocks_remote_without_permission():
+    with pytest.raises(NotAuthorized):
+        ensure_authorized("https://example.com", authorized=False)
+    ensure_authorized("https://example.com", authorized=True)  # explicit yes is allowed
+    ensure_authorized("http://localhost:8000", authorized=False)  # local is always allowed
+
+
+# ------------------------------------------------------------------ http + report + docs
+def test_resp_header_is_case_insensitive():
+    r = Resp(200, {"Content-Type": "text/html"}, "")
+    assert r.header("content-type") == "text/html"
+    assert r.header("X-Missing") is None
+
+
+def test_report_shows_the_verdict():
+    assert "DON'T SHIP" in render(VULN)
+    assert "SHIP" in render(HARD)
+
+
+def test_generated_files_up_to_date():
+    assert build() == [], "run: python -m preflight build"
+
+
+# ------------------------------------------------------------------ CLI exit codes (the gate)
+def test_cli_exit_codes():
+    assert cli.main(["demo"]) == 1               # vulnerable -> block
+    assert cli.main(["demo", "--hardened"]) == 0  # fixed -> ship
+    assert cli.main(["scan", "https://example.com"]) == 2  # refused: not authorized

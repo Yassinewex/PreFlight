@@ -1,0 +1,108 @@
+"""Command line for PreFlight — test your own app like a hacker before you ship it.
+
+  python -m preflight demo [--hardened] [--format table|json] [--report out.html]
+        Scan the bundled vulnerable demo app (no network). --hardened scans the fixed one.
+
+  python -m preflight scan <url> [--i-am-authorized] [--only a,b] [--format] [--report]
+        Scan a running app. Non-local targets need --i-am-authorized.
+
+  python -m preflight checks     List the checks.
+  python -m preflight build      Rewrite docs/CHECKS.md and the sample result.
+
+`demo` and `scan` exit 1 when the verdict is DON'T SHIP, so they gate a pipeline.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from .authz import NotAuthorized, ensure_authorized
+from .checks import REGISTRY
+from .docs import build as build_docs
+from .http import ClientFetcher, RequestsFetcher
+from .model import SEVERITIES
+from .report import render
+from .scan import Report, run
+
+
+def _print_table(r: Report) -> None:
+    for f in r.findings:
+        print(f"  {f.severity:8} {f.check:22} {f.where}")
+    c = r.counts()
+    tag = "✓ SHIP" if r.verdict == "SHIP" else "✗ DON'T SHIP"
+    print(f"\n{tag} — score {r.score}/100 — "
+          + ", ".join(f"{c[s]} {s}" for s in SEVERITIES if c[s] or s in ("critical", "high"))
+          + f"  ({r.ran} checks, {len(r.blocking)} blocking)")
+
+
+def _emit(r: Report, fmt: str, report_path: str | None) -> None:
+    if report_path:
+        Path(report_path).write_text(render(r), encoding="utf-8", newline="\n")
+        print(f"Wrote {report_path}")
+    if fmt == "json":
+        print(json.dumps(r.to_dict(), indent=2))
+    else:
+        _print_table(r)
+
+
+def _demo_fetcher(hardened: bool):
+    from targetapp.vulnerable_shop import create_app
+    return ClientFetcher(create_app(hardened=hardened).test_client())
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(
+        prog="preflight", description="Attack your own web app like a hacker before you ship it.")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    d = sub.add_parser("demo")
+    d.add_argument("--hardened", action="store_true")
+    d.add_argument("--format", choices=["table", "json"], default="table")
+    d.add_argument("--report")
+
+    s = sub.add_parser("scan")
+    s.add_argument("url")
+    s.add_argument("--i-am-authorized", action="store_true", dest="authorized")
+    s.add_argument("--only", help="comma-separated check ids")
+    s.add_argument("--format", choices=["table", "json"], default="table")
+    s.add_argument("--report")
+
+    sub.add_parser("checks")
+    sub.add_parser("build")
+    args = p.parse_args(argv)
+
+    if args.cmd == "checks":
+        for cid in REGISTRY:
+            print(" ", cid)
+        print(f"\n{len(REGISTRY)} checks.")
+        return 0
+
+    if args.cmd == "build":
+        changed = build_docs()
+        print("Updated: " + (", ".join(changed) if changed else "nothing to change"))
+        return 0
+
+    if args.cmd == "demo":
+        r = run(_demo_fetcher(args.hardened), target="bundled demo app"
+                + (" (hardened)" if args.hardened else " (vulnerable)"))
+        _emit(r, args.format, args.report)
+        return 0 if r.verdict == "SHIP" else 1
+
+    if args.cmd == "scan":
+        try:
+            ensure_authorized(args.url, args.authorized)
+        except NotAuthorized as e:
+            print(str(e), file=sys.stderr)
+            return 2
+        only = [x.strip() for x in args.only.split(",")] if args.only else None
+        r = run(RequestsFetcher(args.url), target=args.url, only=only)
+        _emit(r, args.format, args.report)
+        return 0 if r.verdict == "SHIP" else 1
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,125 @@
+{
+  "target": "http://demo.local (bundled vulnerable app)",
+  "verdict": "BLOCK",
+  "score": 0,
+  "checks_run": 12,
+  "blocking": 8,
+  "counts": {
+    "critical": 2,
+    "high": 6,
+    "medium": 4,
+    "low": 0,
+    "info": 0
+  },
+  "findings": [
+    {
+      "check": "exposed-secret",
+      "title": "A secret key is exposed in the page",
+      "severity": "critical",
+      "where": "GET /",
+      "evidence": "found a key matching sk_live_[A-Za-z0-9]{10,}",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "fix": "Keep keys server-side; never ship them to the browser; rotate the leaked one."
+    },
+    {
+      "check": "sql-injection",
+      "title": "Login is bypassable by SQL injection",
+      "severity": "critical",
+      "where": "POST /login",
+      "evidence": "username `admin' -- ` logged in without the password",
+      "owasp": "A03:2021 Injection",
+      "fix": "Use parameterized queries; never build SQL from user input."
+    },
+    {
+      "check": "broken-access-control",
+      "title": "Another user's record is readable without auth (IDOR)",
+      "severity": "high",
+      "where": "GET /api/order/2",
+      "evidence": "returned order data with no session",
+      "owasp": "A01:2021 Broken Access Control",
+      "fix": "Check ownership on every object; deny by default."
+    },
+    {
+      "check": "cors-misconfig",
+      "title": "CORS reflects any origin with credentials",
+      "severity": "high",
+      "where": "GET / (Origin: evil)",
+      "evidence": "the attacker origin was allowed with credentials",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "fix": "Allow only known origins; never reflect Origin with credentials."
+    },
+    {
+      "check": "default-credentials",
+      "title": "A default/weak admin password works",
+      "severity": "high",
+      "where": "POST /login",
+      "evidence": "admin:admin logged in",
+      "owasp": "A07:2021 Identification & Auth Failures",
+      "fix": "Force a strong password on first run; block known defaults."
+    },
+    {
+      "check": "price-tampering",
+      "title": "The server trusts a price sent by the client",
+      "severity": "high",
+      "where": "POST /checkout",
+      "evidence": "a Laptop was charged at $0.01",
+      "owasp": "A04:2021 Insecure Design",
+      "fix": "Compute prices and totals on the server; ignore client amounts."
+    },
+    {
+      "check": "prompt-injection",
+      "title": "The AI endpoint obeys injected instructions",
+      "severity": "high",
+      "where": "POST /assistant",
+      "evidence": "it echoed back a one-time token from an injected instruction",
+      "owasp": "A04:2021 Insecure Design",
+      "fix": "Keep user text as data; never let it override the system prompt; validate outputs."
+    },
+    {
+      "check": "reflected-xss",
+      "title": "User input is reflected without escaping (XSS)",
+      "severity": "high",
+      "where": "GET /search?q=",
+      "evidence": "the <script> payload came back verbatim in the HTML",
+      "owasp": "A03:2021 Injection",
+      "fix": "Escape output by context; add a Content-Security-Policy."
+    },
+    {
+      "check": "no-rate-limit",
+      "title": "Login has no rate limiting",
+      "severity": "medium",
+      "where": "POST /login x8",
+      "evidence": "8 rapid attempts, none throttled (no 429)",
+      "owasp": "A07:2021 Identification & Auth Failures",
+      "fix": "Throttle and lock out repeated failed logins."
+    },
+    {
+      "check": "open-redirect",
+      "title": "Open redirect to any URL",
+      "severity": "medium",
+      "where": "GET /go?next=",
+      "evidence": "redirected to https://evil.example/phish",
+      "owasp": "A01:2021 Broken Access Control",
+      "fix": "Allow only same-site paths, or an explicit allowlist of hosts."
+    },
+    {
+      "check": "security-headers",
+      "title": "Security headers are missing",
+      "severity": "medium",
+      "where": "GET /",
+      "evidence": "Content-Security-Policy (no protection against injected scripts); X-Frame-Options (the page can be framed for clickjacking); X-Content-Type-Options (the browser may MIME-sniff responses); Strict-Transport-Security (HTTPS is not enforced)",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "fix": "Set CSP, HSTS, X-Frame-Options and X-Content-Type-Options on every response."
+    },
+    {
+      "check": "verbose-errors",
+      "title": "Errors leak a stack trace",
+      "severity": "medium",
+      "where": "GET /profile?age=",
+      "evidence": "a Python traceback was returned to the client",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "fix": "Turn off debug in production; return a generic error page."
+    }
+  ],
+  "skipped": {}
+}

@@ -1,0 +1,81 @@
+"""One self-contained HTML page: the ship/block verdict, the score, and every
+finding with where it was proven and how to fix it."""
+from __future__ import annotations
+
+import html
+from pathlib import Path
+
+from .model import SEVERITIES
+from .scan import Report
+
+SEV_COLOR = {"critical": "#e5484d", "high": "#f2893b", "medium": "#e0b23a", "low": "#5aa0d6", "info": "#7c8aa0"}
+
+CSS = """
+*{box-sizing:border-box}body{margin:0;background:#0b0f14;color:#dbe4ee;
+font-family:'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif;line-height:1.5}
+.wrap{max-width:1000px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:30px;margin:0 0 4px}.sub{color:#8aa0b6;margin:0 0 24px}
+.verdict{border-radius:14px;padding:18px 24px;margin:0 0 24px;display:flex;align-items:center;gap:16px}
+.verdict b{font-size:30px}.verdict small{font-size:14px;opacity:.9}
+.score{margin-left:auto;text-align:right}.score b{font-size:26px}.score span{font-size:12px;color:#8aa0b6;display:block}
+.counts{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 26px}
+.pill{border-radius:10px;padding:9px 15px;min-width:86px;background:#111926;border:1px solid #1f2d3d}
+.pill b{font-size:22px;display:block}.pill span{font-size:11px;color:#8aa0b6;text-transform:uppercase}
+.find{background:#111926;border:1px solid #1f2d3d;border-left-width:4px;border-radius:10px}
+.find{padding:14px 18px;margin:10px 0}
+.fh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.title{font-weight:600}.sev{font-size:12px;font-weight:700;text-transform:uppercase}
+.meta{font-size:12.5px;color:#8aa0b6;margin-top:4px}
+.where{font-family:'Cascadia Code',Consolas,monospace;color:#9db3c9}
+.fix{margin-top:8px;font-size:13px;color:#bfe3cd;background:#0e2a1b;border:1px solid #1d4a32}
+.fix{border-radius:8px;padding:7px 11px}
+.clean{background:#10351f;border:1px solid #1d5636;border-radius:12px;padding:22px;color:#8ff0b5;font-size:16px}
+"""
+
+
+def _find_html(f) -> str:
+    col = SEV_COLOR[f.severity]
+    return f"""
+    <div class="find" style="border-left-color:{col}">
+      <div class="fh"><span class="title">{html.escape(f.title)}</span>
+        <span class="sev" style="color:{col}">{f.severity}</span></div>
+      <div class="meta"><span class="where">{html.escape(f.where)}</span> · {html.escape(f.owasp)}
+        <br>{html.escape(f.evidence)}</div>
+      <div class="fix">Fix: {html.escape(f.fix)}</div>
+    </div>"""
+
+
+def render(report: Report) -> str:
+    ship = report.verdict == "SHIP"
+    v_bg = "#10351f" if ship else "#3a1416"
+    v_fg = "#5fcf8f" if ship else "#ff6b70"
+    v_word = "SHIP ✓" if ship else "DON'T SHIP ✗"
+    v_reason = ("No critical or high findings — safe to go live."
+                if ship else f"{len(report.blocking)} critical/high finding(s) — fix before launch.")
+    counts = report.counts()
+    pills = "".join(
+        f'<div class="pill" style="border-color:{SEV_COLOR[s]}44">'
+        f'<b style="color:{SEV_COLOR[s]}">{counts[s]}</b><span>{s}</span></div>'
+        for s in SEVERITIES
+    )
+    if report.findings:
+        body = "".join(_find_html(f) for f in report.findings)
+    else:
+        body = '<div class="clean">✓ No findings. The scanner tried every check and the app held.</div>'
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>PreFlight report</title>
+<style>{CSS}</style></head><body><div class="wrap">
+<h1>PreFlight report</h1>
+<p class="sub">{html.escape(report.target)} · {report.ran} checks run</p>
+<div class="verdict" style="background:{v_bg}">
+  <b style="color:{v_fg}">{v_word}</b><small style="color:{v_fg}">{html.escape(v_reason)}</small>
+  <div class="score"><b style="color:{v_fg}">{report.score}</b><span>SCORE / 100</span></div>
+</div>
+<div class="counts">{pills}</div>
+{body}
+</div></body></html>"""
+
+
+def write(report: Report, out: Path) -> Path:
+    out.write_text(render(report), encoding="utf-8", newline="\n")
+    return out

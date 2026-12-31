@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 520" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img" aria-label="PreFlight attacks your own app with twelve probes (SQL injection, XSS, IDOR, exposed secrets, price tampering, prompt injection and more) before it is live, then gives a verdict: ship if clean, or a report of what to fix.">
+<defs><marker id="m48c" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0 0L7 3L0 6z" fill="#e5484d"/></marker><marker id="m36b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0 0L7 3L0 6z" fill="#2ea36b"/></marker><marker id="m8c4" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0 0L7 3L0 6z" fill="#e0b23a"/></marker></defs>
+<rect width="1280" height="520" rx="16" fill="#0b0f14"/>
+<text x="40" y="46" fill="#f0f5fa" font-size="23" font-weight="700" text-anchor="start">PreFlight · attack your own app before a hacker does</text>
+<text x="40" y="70" fill="#8aa0b6" font-size="13" font-weight="400" text-anchor="start">Twelve probes against your not-yet-live app → one verdict: ship it, or here is what to fix.</text>
+<rect x="40" y="210" width="150" height="90" rx="12" fill="#0f2033" stroke="#2e6fb0" stroke-width="1.6"/>
+<text x="56" y="252.0" fill="#e6edf5" font-size="15" font-weight="600" text-anchor="start">Your app</text>
+<text x="56" y="271.0" fill="#8aa0b6" font-size="11.5" font-weight="400" text-anchor="start">not live yet</text>
+<rect x="250" y="120" width="330" height="300" rx="12" fill="#1c1012" stroke="#e5484d" stroke-width="1.6"/>
+<text x="268" y="148" fill="#ff9a9d" font-size="15" font-weight="700" text-anchor="start">PreFlight</text>
+<text x="268" y="166" fill="#c99" font-size="11.5" font-weight="400" text-anchor="start">sends each attack, like a hacker</text>
+<circle cx="268" cy="196" r="4" fill="#e5484d"/>
+<text x="282" y="200" fill="#cdd9e6" font-size="12.5" font-weight="400" text-anchor="start" font-family="Cascadia Code,Consolas,monospace">SQL injection</text>
+<circle cx="268" cy="219" r="4" fill="#e5484d"/>
+<text x="282" y="223" fill="#cdd9e6" font-size="12.5" font-weight="400" text-anchor="start" font-family="Cascadia Code,Consolas,monospace">Exposed secret</text>
+<circle cx="268" cy="242" r="4" fill="#f2893b"/>
+<text x="282" y="246" fill="#cdd9e6" font-size="12.5" font-weight="400" text-anchor="start" font-family="Cascadia Code,Consolas,monospace">Broken access / IDOR</text>
+<circle cx="268" cy="265" r="4" fill="#f2893b"/>
+<text x="282" y="269" fill="#cdd9e6" font-size="12.5" font-weight="400" text-anchor="start" font-family="Cascadia Code,Consolas,monospace">Reflected XSS</text>
+<circle cx="268" cy="288" r="4" fill="#f2893b"/>
+<text x="282" y="292" fill="#cdd9e6" font-size="12.5" font-weight="400" text-anchor="start" font-family="Cascadia Code,Consolas,monospace">Price tampering</text>
+<circle cx="268" cy="311" r="4" fill="#f2893b"/>
+<text x="282" y="315" fill="#cdd9e6" font-size="12.5" font-weight="400" text-anchor="start" font-family="Cascadia Code,Consolas,monospace">Prompt injection</text>
+<circle cx="268" cy="334" r="4" fill="#f2893b"/>
+<text x="282" y="338" fill="#cdd9e6" font-size="12.5" font-weight="400" text-anchor="start" font-family="Cascadia Code,Consolas,monospace">CORS / default creds</text>
+<circle cx="268" cy="357" r="4" fill="#e0b23a"/>
+<text x="282" y="361" fill="#cdd9e6" font-size="12.5" font-weight="400" text-anchor="start" font-family="Cascadia Code,Consolas,monospace">Headers · open redirect</text>
+<circle cx="268" cy="380" r="4" fill="#e0b23a"/>
+<text x="282" y="384" fill="#cdd9e6" font-size="12.5" font-weight="400" text-anchor="start" font-family="Cascadia Code,Consolas,monospace">Verbose errors · no rate-limit</text>
+<path d="M190 255 H250" fill="none" stroke="#e5484d" stroke-width="2.1" marker-end="url(#m84d)"/>
+<path d="M190 255 H250" fill="none" stroke="#fff" stroke-width="2.1" stroke-dasharray="4 10" opacity="0.4"><animate attributeName="stroke-dashoffset" from="0" to="-140" dur="2.6s" repeatCount="indefinite"/></path>
+<rect x="645" y="210" width="150" height="90" rx="12" fill="#241a0e" stroke="#c08848" stroke-width="1.6"/>
+<text x="661" y="252.0" fill="#e6edf5" font-size="15" font-weight="600" text-anchor="start">Verdict</text>
+<text x="661" y="271.0" fill="#8aa0b6" font-size="11.5" font-weight="400" text-anchor="start">score + ship gate</text>
+<path d="M580 255 H645" fill="none" stroke="#e0b23a" stroke-width="2.1" marker-end="url(#m23a)"/>
+<path d="M580 255 H645" fill="none" stroke="#fff" stroke-width="2.1" stroke-dasharray="4 10" opacity="0.4"><animate attributeName="stroke-dashoffset" from="0" to="-140" dur="2.6s" repeatCount="indefinite"/></path>
+<rect x="860" y="120" width="180" height="88" rx="12" fill="#10351f" stroke="#2ea36b" stroke-width="1.6"/>
+<text x="876" y="161.0" fill="#8ff0b5" font-size="15" font-weight="600" text-anchor="start">SHIP ✓</text>
+<text x="876" y="180.0" fill="#5fcf8f" font-size="11.5" font-weight="400" text-anchor="start">0 critical/high → go live</text>
+<rect x="860" y="300" width="180" height="88" rx="12" fill="#3a1416" stroke="#e5484d" stroke-width="1.6"/>
+<text x="876" y="341.0" fill="#ff9a9d" font-size="15" font-weight="600" text-anchor="start">DON'T SHIP ✗</text>
+<text x="876" y="360.0" fill="#ff6b70" font-size="11.5" font-weight="400" text-anchor="start">report + fixes, then retry</text>
+<path d="M795 235 C827.5 235, 827.5 164, 860 164" fill="none" stroke="#2ea36b" stroke-width="2.1" marker-end="url(#m36b)"/>
+<path d="M795 275 C827.5 275, 827.5 344, 860 344" fill="none" stroke="#e5484d" stroke-width="2.1" marker-end="url(#m84d)"/>
+<path d="M795 275 C827.5 275, 827.5 344, 860 344" fill="none" stroke="#fff" stroke-width="2.1" stroke-dasharray="4 10" opacity="0.4"><animate attributeName="stroke-dashoffset" from="0" to="-140" dur="2.6s" repeatCount="indefinite"/></path>
+<rect x="1095" y="132" width="140" height="64" rx="12" fill="#0f2033" stroke="#2ea36b" stroke-width="1.6"/>
+<text x="1111" y="161.0" fill="#8ff0b5" font-size="15" font-weight="600" text-anchor="start">🌐 Internet</text>
+<text x="1111" y="180.0" fill="#7fb0dd" font-size="11.5" font-weight="400" text-anchor="start">safe to launch</text>
+<path d="M1040 164 H1095" fill="none" stroke="#2ea36b" stroke-width="2.1" marker-end="url(#m36b)"/>
+<path d="M1040 344 h30 a8 8 0 0 1 8 8 v40 a8 8 0 0 1 -8 8 H735 a8 8 0 0 1 -8 -8 v-44" fill="none" stroke="#e5484d" stroke-width="1.8" stroke-dasharray="6 6" opacity="0.7" marker-end="url(#m48c)"/>
+<text x="880" y="418" fill="#c99" font-size="11.5" font-weight="400" text-anchor="start">fix, then run PreFlight again</text>
+<rect x="860" y="452" width="378" height="46" rx="9" fill="#160d0e" stroke="#4a1e20"/>
+<text x="874" y="480" fill="#ff8a8e" font-size="12.5" font-weight="700" text-anchor="start">Demo app → DON'T SHIP · 12 findings · score 0</text>
+<text x="40" y="480" fill="#6f86a0" font-size="12" font-weight="400" text-anchor="start">Dynamic test on the running app — pairs with DevSecOps-Pipeline, which checks the code before the build.</text>
+</svg>

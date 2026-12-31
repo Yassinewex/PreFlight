@@ -1,0 +1,16 @@
+[project]
+name = "preflight"
+version = "1.0.0"
+description = "Attack your own web app like a hacker before you ship it: an active (DAST) pre-launch security scanner that gives a ship/block verdict."
+requires-python = ">=3.11"
+dependencies = ["requests>=2.31", "Flask>=3.0"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

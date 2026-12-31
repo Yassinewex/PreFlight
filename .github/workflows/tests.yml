@@ -1,0 +1,30 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint, scan and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - name: Generated files must be up to date
+        run: python -m preflight build && git diff --exit-code docs/CHECKS.md samples/demo.json
+      - name: The vulnerable demo must be blocked
+        run: |
+          python -m preflight demo && (echo "demo should have blocked" && exit 1) || echo "blocked as expected"
+      - name: The hardened demo must ship
+        run: python -m preflight demo --hardened
+      - run: python -m pytest -q
