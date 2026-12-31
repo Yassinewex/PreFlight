@@ -2,7 +2,7 @@
   "target": "http://demo.local (bundled vulnerable app)",
   "verdict": "BLOCK",
   "score": 0,
-  "checks_run": 37,
+  "checks_run": 39,
   "checks_run_ids": [
     "security-headers",
     "sql-injection",
@@ -40,14 +40,16 @@
     "ssti",
     "nosql-injection",
     "race-condition",
-    "host-header-injection"
+    "host-header-injection",
+    "jwt-weak-secret",
+    "graphql-introspection"
   ],
   "clean_checks": [],
-  "blocking": 25,
+  "blocking": 26,
   "counts": {
     "critical": 9,
-    "high": 16,
-    "medium": 10,
+    "high": 17,
+    "medium": 11,
     "low": 2,
     "info": 0
   },
@@ -188,6 +190,15 @@
       "fix": "Build absolute URLs from a server-side configured host, never from the Host header."
     },
     {
+      "check": "jwt-weak-secret",
+      "title": "JWT is signed with a weak, guessable secret",
+      "severity": "high",
+      "where": "GET /api/portal?token=",
+      "evidence": "a token forged with the secret \"secret\" was accepted",
+      "owasp": "A02:2021 Cryptographic Failures",
+      "fix": "Sign tokens with a long random secret (or RS256); keep it server-side and rotate it."
+    },
+    {
       "check": "mass-assignment",
       "title": "Extra fields like role can be set from the request",
       "severity": "high",
@@ -303,6 +314,15 @@
       "evidence": "the server accepted PUT (200)",
       "owasp": "A05:2021 Security Misconfiguration",
       "fix": "Allow only the methods each route needs; disable PUT/DELETE/TRACE by default."
+    },
+    {
+      "check": "graphql-introspection",
+      "title": "GraphQL introspection is open to anonymous clients",
+      "severity": "medium",
+      "where": "POST /graphql",
+      "evidence": "the full schema (__schema) was returned without authentication",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "fix": "Disable introspection in production and require auth on the GraphQL endpoint."
     },
     {
       "check": "insecure-cookie",

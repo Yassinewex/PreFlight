@@ -4,7 +4,7 @@
 
 **Attack your own web app like a hacker — before you put it on the internet.**
 
-BreachGate runs the break-ins a real attacker would try — **37 checks** across six families (injection,
+BreachGate runs the break-ins a real attacker would try — **39 checks** across six families (injection,
 broken access, auth, secrets/SSRF, misconfig, app logic) — against your app, then gives one answer: **SHIP ✅ or DON'T SHIP ❌.**
 
 [![tests](https://github.com/Yassinewex/BreachGate/actions/workflows/tests.yml/badge.svg)](https://github.com/Yassinewex/BreachGate/actions/workflows/tests.yml)
@@ -13,7 +13,7 @@ broken access, auth, secrets/SSRF, misconfig, app logic) — against your app, t
 ![vibe-code safe](https://img.shields.io/badge/for-vibe--coded%20apps-2ea36b)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB)
 
-<img src="docs/images/flow.svg" alt="BreachGate sends 37 attack checks across six families at your not-yet-live app, scores the result, and returns a verdict: ship it if clean, or a report of what to fix." width="920">
+<img src="docs/images/flow.svg" alt="BreachGate sends 39 attack checks across six families at your not-yet-live app, scores the result, and returns a verdict: ship it if clean, or a report of what to fix." width="920">
 
 [Try it in 20 seconds](#-try-it-in-20-seconds) · [Web interface](#️-web-interface--scan-from-your-browser) · [What it attacks](#-what-it-attacks) · [The verdict](#-the-verdict) · [Scan a real site](#-scan-a-real-site-your-own-or-one-youre-authorized-to-test) · [With my other projects](#-with-my-other-projects)
 
@@ -52,7 +52,7 @@ You get this (and it exits non-zero, so a pipeline stops here):
   critical weak-jwt               GET /account?token=
   high     broken-access-control  GET /api/order/2
   ...
-✗ DON'T SHIP — score 0/100 — 9 critical, 16 high, 10 medium, 2 low  (37 checks, 25 blocking)
+✗ DON'T SHIP — score 0/100 — 9 critical, 17 high, 11 medium, 2 low  (39 checks, 26 blocking)
 ```
 
 Now scan the **fixed** version of the same app:
@@ -91,7 +91,7 @@ The scanner runs on your own machine; the UI only talks to it.
 
 ## 🎯 What it attacks
 
-**37 checks** across six attack families — the holes a quickly-built or AI-generated app ships with most often.
+**39 checks** across six attack families — the holes a quickly-built or AI-generated app ships with most often.
 Each is light and non-destructive (a probe or two), so running the whole set against your own app is safe.
 Every check maps to the OWASP Top 10. Full list with evidence in **[docs/CHECKS.md](docs/CHECKS.md)**.
 
@@ -99,9 +99,9 @@ Every check maps to the OWASP Top 10. Full list with evidence in **[docs/CHECKS.
 |---|---|
 | 💉 **Injection** | SQL injection · NoSQL injection · command injection (RCE) · server-side template injection (SSTI) · reflected XSS · path traversal · XML external entity (XXE) |
 | 🚪 **Broken access** | IDOR · exposed admin panel · mass assignment · price tampering |
-| 🔑 **Authentication** | default credentials · unsigned (alg:none) JWT · no rate limit · user enumeration · session fixation · guessable password-reset token |
+| 🔑 **Authentication** | default credentials · unsigned (alg:none) JWT · weak JWT secret (forgeable) · no rate limit · user enumeration · session fixation · guessable password-reset token |
 | 🗝️ **Secrets / exposure** | exposed API key · SSRF to cloud metadata · verbose error leak · exposed `.env` / `.git` / `.aws` files |
-| ⚙️ **Misconfiguration** | missing security headers · CORS reflects any origin · clickjacking · insecure cookie · version disclosure · outdated library (CVEs) · dangerous HTTP methods (PUT/DELETE) · host-header injection |
+| ⚙️ **Misconfiguration** | missing security headers · CORS reflects any origin · clickjacking · insecure cookie · version disclosure · outdated library (CVEs) · dangerous HTTP methods (PUT/DELETE) · host-header injection · GraphQL introspection |
 | 🧠 **Business & app logic** | prompt injection · open redirect · unrestricted file upload · missing CSRF protection · checkout-step bypass · negative-quantity refund · race condition / double-spend · insecure deserialization (pickle) |
 
 Each is **critical / high / medium / low** by impact. Adding one is a single function with an `@check`
@@ -153,9 +153,9 @@ Localhost is always allowed; everything else needs that flag. That gate is what 
 ---
 
 ## 📊 Honest about what it is
-- The engine, the 37 checks, the verdict and the report are the original work here, and it's fully tested (53 tests).
+- The engine, the 39 checks, the verdict and the report are the original work here, and it's fully tested (55 tests).
 - **No false confidence.** The report ends with a coverage list — every check, ✓ clean or ✗ flagged — and says plainly that a clean result means *these* checks passed on the paths it reached, not that the app is secure. Untested routes and business logic can still hold flaws.
-- It's a focused DAST: 37 high-value checks mapped to the OWASP Top 10 — a strong pre-launch gate, not a replacement for OWASP ZAP or Burp on a mature app.
+- It's a focused DAST: 39 high-value checks mapped to the OWASP Top 10 — a strong pre-launch gate, not a replacement for OWASP ZAP or Burp on a mature app.
 - The numbers above come from the **bundled demo app**, which is deterministic. On a real target the findings are whatever your app actually does.
 - It tests the running app from the outside. It does not read your source — that's [DevSecOps-Pipeline](https://github.com/Yassinewex/DevSecOps-Pipeline)'s job.
 
@@ -186,9 +186,9 @@ the attack → the alert goes to the SOC → Red-Team-Lab proves whether the def
 
 | Test | What it checks |
 |---|---|
-| Each of 37 attacks | Fires on the vulnerable demo, stays silent on the hardened one (no false positives) |
-| Verdict | Vulnerable = DON'T SHIP / 0 (9 crit, 16 high, 10 med, 2 low); hardened = SHIP / 100 |
-| Coverage | Every check reported; nothing clean on vulnerable, all 37 clean on hardened |
+| Each of 39 attacks | Fires on the vulnerable demo, stays silent on the hardened one (no false positives) |
+| Verdict | Vulnerable = DON'T SHIP / 0 (9 crit, 17 high, 11 med, 2 low); hardened = SHIP / 100 |
+| Coverage | Every check reported; nothing clean on vulnerable, all 39 clean on hardened |
 | Gate | Local targets allowed; remote refused without `--i-am-authorized` |
 | Docs | `CHECKS.md` and the sample result match the engine |
 | Lint | `ruff` clean |

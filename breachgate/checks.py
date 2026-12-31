@@ -8,6 +8,8 @@ scanner picks it up.
 from __future__ import annotations
 
 import base64
+import hashlib
+import hmac
 import json
 import pickle
 import re
@@ -569,5 +571,40 @@ def host_header_injection(f) -> CheckResult:
                         "POST /reset-link", f"a spoofed Host ({evil}) ended up in the reset URL",
                         "A05:2021 Security Misconfiguration",
                         "Build absolute URLs from a server-side configured host, never from the Host header.")
+        return CheckResult()
+    return _safe(run)
+
+
+def _b64url(b: bytes) -> str:
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+@check("jwt-weak-secret")
+def jwt_weak_secret(f) -> CheckResult:
+    def run():
+        # forge an admin token signed with the common weak secret "secret" (HS256)
+        header = _b64url(json.dumps({"alg": "HS256", "typ": "JWT"}).encode())
+        payload = _b64url(json.dumps({"user": "admin"}).encode())
+        msg = f"{header}.{payload}"
+        sig = _b64url(hmac.new(b"secret", msg.encode(), hashlib.sha256).digest())
+        r = f.get("/api/portal", params={"token": f"{msg}.{sig}"})
+        if r.status == 200 and "admin" in r.text.lower():
+            return _one("jwt-weak-secret", "JWT is signed with a weak, guessable secret", "high",
+                        "GET /api/portal?token=", 'a token forged with the secret "secret" was accepted',
+                        "A02:2021 Cryptographic Failures",
+                        "Sign tokens with a long random secret (or RS256); keep it server-side and rotate it.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("graphql-introspection")
+def graphql_introspection(f) -> CheckResult:
+    def run():
+        r = f.post("/graphql", json={"query": "{__schema{queryType{name} types{name}}}"})
+        if r.status == 200 and "__schema" in r.text and "queryType" in r.text:
+            return _one("graphql-introspection", "GraphQL introspection is open to anonymous clients", "medium",
+                        "POST /graphql", "the full schema (__schema) was returned without authentication",
+                        "A05:2021 Security Misconfiguration",
+                        "Disable introspection in production and require auth on the GraphQL endpoint.")
         return CheckResult()
     return _safe(run)

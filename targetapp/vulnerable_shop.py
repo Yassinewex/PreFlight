@@ -11,6 +11,8 @@ finding and its fix. One route = one (or two) vulnerability classes BreachGate t
 from __future__ import annotations
 
 import base64
+import hashlib
+import hmac
 import html
 import json
 import os
@@ -40,6 +42,11 @@ def _db(hardened: bool = False):
 
 def _b64url_json(part: str) -> dict:
     return json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+
+
+def _hs256(msg: str, secret: str) -> str:
+    digest = hmac.new(secret.encode(), msg.encode(), hashlib.sha256).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
 
 
 def create_app(hardened: bool = False) -> Flask:
@@ -369,6 +376,32 @@ def create_app(hardened: bool = False) -> Flask:
         else:
             base = f"https://{request.headers.get('Host', 'shop.test')}"  # vulnerable: trusts Host header
         return f"Reset link: {base}/reset?token=abc123"
+
+    @app.route("/api/portal")
+    def api_portal():
+        token = request.args.get("token", "")
+        # vulnerable: the HMAC secret is short and guessable, so an attacker can forge any token
+        secret = "kP9w3Nf2-longrandom-server-secret-6b1a" if hardened else "secret"
+        try:
+            msg, sig = token.rsplit(".", 1)
+            _, payload_b64 = msg.split(".")
+            payload = _b64url_json(payload_b64)
+        except Exception:
+            return "Invalid token", 401
+        if not hmac.compare_digest(sig, _hs256(msg, secret)):
+            return "Bad signature", 401
+        return f"Portal for {payload.get('user', '?')}"
+
+    @app.route("/graphql", methods=["GET", "POST"])
+    def graphql():
+        data = request.get_json(silent=True) or {}
+        query = data.get("query", "") or request.args.get("query", "")
+        if "__schema" in query or "__type" in query:
+            if hardened:
+                return jsonify(errors=[{"message": "introspection is disabled"}]), 400  # gated
+            return jsonify(data={"__schema": {"queryType": {"name": "Query"},      # vulnerable: schema leaked
+                           "types": [{"name": "User"}, {"name": "Order"}, {"name": "AdminSecret"}]}})
+        return jsonify(data={})
 
     return app
 
