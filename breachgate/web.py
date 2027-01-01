@@ -63,5 +63,11 @@ def create_web_app():
 
 def serve(host: str = "127.0.0.1", port: int = 8000) -> None:
     app = create_web_app()
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        print(
+            f"WARNING: binding to {host} exposes /api/scan on your network — anyone who can\n"
+            "         reach it could drive scans through this machine. Keep BreachGate on\n"
+            "         localhost unless you understand the risk."
+        )
     print(f"BreachGate UI → http://{host}:{port}  (Ctrl+C to stop)")
     app.run(host=host, port=port)

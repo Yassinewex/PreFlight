@@ -1,0 +1,51 @@
+# BreachGate — pre-launch DAST gate (example you can copy into any repo)
+#
+# Runs on demand: pass the URL of a target you own or are authorized to test.
+# It scans, uploads the findings to the repo's Security tab (SARIF), and fails
+# the run if anything high-or-worse is found, so it can gate a deploy.
+name: BreachGate DAST
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "URL to scan (a staging site you own or may test)"
+        required: true
+      fail_on:
+        description: "Lowest severity that fails the run"
+        default: high
+        type: choice
+        options: [critical, high, medium, low]
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write   # needed to upload SARIF to code scanning
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+
+      - name: Run BreachGate
+        run: |
+          python -m breachgate scan "${{ inputs.target }}" \
+            --i-am-authorized \
+            --crawl --max-pages 50 \
+            --fail-on "${{ inputs.fail_on }}" \
+            --report breachgate.sarif
+        continue-on-error: true   # let the SARIF upload run even on a block
+
+      - name: Upload findings to code scanning
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: breachgate.sarif
+
+      - name: Fail the run if BreachGate blocked the ship
+        run: |
+          python -m breachgate scan "${{ inputs.target }}" \
+            --i-am-authorized --crawl --max-pages 50 \
+            --fail-on "${{ inputs.fail_on }}" --format table

@@ -85,6 +85,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--fail-on", choices=["critical", "high", "medium", "low"], default="high", dest="fail_on",
                    help="lowest severity that blocks the ship verdict (default: high)")
     s.add_argument("--baseline", help="JSON file: a list of check ids to accept so they don't block")
+    s.add_argument("--write-baseline", dest="write_baseline", metavar="FILE",
+                   help="write this scan's finding ids to FILE, to reuse later with --baseline")
     s.add_argument("--cookie", action="append", metavar="NAME=VALUE",
                    help="send a session cookie, repeatable — scan as a logged-in user")
     s.add_argument("--bearer", help="send Authorization: Bearer <token> on every request")
@@ -146,6 +148,10 @@ def main(argv: list[str] | None = None) -> int:
         r = run(fetcher, target=url, only=only, skip=skip,
                 fail_on=fail_on_for(args.fail_on), accepted=accepted,
                 crawl=args.crawl, max_pages=args.max_pages)
+        if args.write_baseline:
+            ids = sorted({f.check for f in r.findings})
+            Path(args.write_baseline).write_text(json.dumps(ids, indent=2), encoding="utf-8", newline="\n")
+            print(f"Wrote baseline of {len(ids)} check id(s) to {args.write_baseline}")
         _emit(r, args.format, args.report)
         return 0 if r.verdict == "SHIP" else 1
 

@@ -220,3 +220,20 @@ def test_crawl_widens_coverage_to_other_pages():
 def test_crawl_on_hardened_stays_clean():
     crawled = run(fetcher(True), crawl=True)
     assert crawled.surface and crawled.verdict == "SHIP" and crawled.findings == []
+
+
+def test_cli_write_baseline_round_trips(tmp_path):
+    import json
+
+    srv = make_server("127.0.0.1", 0, create_app(hardened=False))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{srv.server_port}"
+    out = tmp_path / "baseline.json"
+    try:
+        assert cli.main(["scan", url, "--write-baseline", str(out)]) == 1   # vulnerable → blocks
+        ids = json.loads(out.read_text())
+        assert isinstance(ids, list) and "sql-injection" in ids
+        # reusing it as a baseline makes the same findings stop blocking
+        assert cli.main(["scan", url, "--baseline", str(out)]) == 0
+    finally:
+        srv.shutdown()

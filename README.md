@@ -69,6 +69,8 @@ python -m breachgate demo --hardened       →   ✓ SHIP — score 100/100
 | `python -m breachgate demo --report report.html` | Write the full HTML report |
 | `python -m breachgate checks` | List every attack it runs |
 
+Prefer a real command? `pip install .` once, then use **`breachgate`** anywhere in place of `python -m breachgate` (e.g. `breachgate demo`).
+
 ---
 
 ## 🖥️ Web interface — scan from your browser
@@ -207,6 +209,7 @@ python -m breachgate scan <url> --baseline accepted.json --i-am-authorized
 ```
 
 `accepted.json` is just a list of check ids you've reviewed and accepted: `["version-disclosure", "clickjacking"]`.
+Let BreachGate write the first one for you with `--write-baseline accepted.json`, then edit it down to the findings you truly accept.
 
 **Crawl the whole app.** By default it tests the entry page; add `--crawl` to follow same-origin links
 and run the page-level checks (security headers, exposed secrets, missing SRI, outdated libraries,
@@ -230,11 +233,12 @@ so findings show up in the repo's Security tab:
 ```
 
 `--format json|sarif|table` also prints to stdout; `--report out.html|out.json|out.sarif` writes by extension.
+A ready-to-copy workflow is in **[.github/workflows/breachgate.yml](.github/workflows/breachgate.yml)** — run it on demand with a target URL.
 
 ---
 
 ## 📊 Honest about what it is
-- The engine, the 49 checks, the capabilities, the verdict and the report are the original work here, and it's fully tested (74 tests).
+- The engine, the 49 checks, the capabilities, the verdict and the report are the original work here, and it's fully tested (75 tests).
 - **No false confidence.** The report ends with a coverage list — every check, ✓ clean or ✗ flagged — and says plainly that a clean result means *these* checks passed on the paths it reached, not that the app is secure. Untested routes and business logic can still hold flaws.
 - It's a focused DAST: 49 high-value checks mapped to the OWASP Top 10 — a strong pre-launch gate, not a replacement for OWASP ZAP or Burp on a mature app.
 - The numbers above come from the **bundled demo app**, which is deterministic. On a real target the findings are whatever your app actually does.
