@@ -56,6 +56,11 @@
   ],
   "clean_checks": [],
   "blocking": 30,
+  "fail_on": [
+    "critical",
+    "high"
+  ],
+  "accepted": [],
   "counts": {
     "critical": 9,
     "high": 21,

@@ -24,12 +24,49 @@ class Resp:
         return None
 
 
+def _apply_auth(auth: dict | None, headers: dict, set_cookie) -> None:
+    """Turn an auth dict into default headers and seeded cookies.
+
+    auth = {"bearer": "<token>", "headers": ["Name: value", ...], "cookies": ["name=value", ...]}
+    so a scan can run as a logged-in user (an authenticated scan reaches far more of the app).
+    """
+    if not auth:
+        return
+    if auth.get("bearer"):
+        headers["Authorization"] = "Bearer " + auth["bearer"]
+    for h in auth.get("headers", []) or []:
+        if ":" in h:
+            k, v = h.split(":", 1)
+            headers[k.strip()] = v.strip()
+    for c in auth.get("cookies", []) or []:
+        if "=" in c:
+            k, v = c.split("=", 1)
+            set_cookie(k.strip(), v.strip())
+
+
 class ClientFetcher:
     """Runs requests against a Flask test client — in-process, no socket."""
 
-    def __init__(self, client, base_url: str = "http://app.local"):
+    def __init__(self, client, base_url: str = "http://app.local", auth: dict | None = None):
         self.client = client
         self.base_url = base_url
+        self.default_headers: dict = {}
+        _apply_auth(auth, self.default_headers, self._set_cookie)
+
+    def _set_cookie(self, k: str, v: str) -> None:
+        self.client.set_cookie(k, v)
+
+    def _merge(self, headers):
+        if not self.default_headers:
+            return headers
+        merged = dict(self.default_headers)
+        if headers:
+            merged.update(headers)
+        return merged
+
+    def login(self, path, data=None) -> None:
+        """Authenticate once; the test client keeps the session cookie for later calls."""
+        self.client.post(path, data=data, headers=self._merge(None), follow_redirects=True)
 
     def _resp(self, r) -> Resp:
         return Resp(r.status_code, dict(r.headers), r.get_data(as_text=True))
@@ -49,27 +86,32 @@ class ClientFetcher:
 
     def get(self, path, params=None, headers=None, allow_redirects=False):
         self._seed_cookies(headers)
-        return self._resp(self.client.get(path, query_string=params, headers=headers,
+        return self._resp(self.client.get(path, query_string=params, headers=self._merge(headers),
                                           follow_redirects=allow_redirects))
 
     def post(self, path, data=None, json=None, headers=None):
         self._seed_cookies(headers)
-        return self._resp(self.client.post(path, data=data, json=json, headers=headers))
+        return self._resp(self.client.post(path, data=data, json=json, headers=self._merge(headers)))
 
     def req(self, method, path, headers=None):
         self._seed_cookies(headers)
-        return self._resp(self.client.open(path, method=method, headers=headers))
+        return self._resp(self.client.open(path, method=method, headers=self._merge(headers)))
 
 
 class RequestsFetcher:
     """Runs real HTTP requests against a URL. Used by `breachgate scan <url>`."""
 
-    def __init__(self, base_url: str, timeout: float = 8.0):
+    def __init__(self, base_url: str, timeout: float = 8.0, auth: dict | None = None):
         import requests
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.s = requests.Session()
         self.s.headers["User-Agent"] = "BreachGate-Scanner/1.0 (+security self-test)"
+        _apply_auth(auth, self.s.headers, self.s.cookies.set)
+
+    def login(self, path, data=None) -> None:
+        """POST credentials; requests keeps the returned cookies on the session for later calls."""
+        self.s.post(self._url(path), data=data, timeout=self.timeout, allow_redirects=True)
 
     def _url(self, path: str) -> str:
         return self.base_url + path

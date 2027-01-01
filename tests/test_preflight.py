@@ -12,8 +12,8 @@ from breachgate.authz import NotAuthorized, ensure_authorized, is_local, normali
 from breachgate.checks import REGISTRY
 from breachgate.docs import build
 from breachgate.http import ClientFetcher, Resp
-from breachgate.report import render
-from breachgate.scan import run
+from breachgate.report import render, to_sarif
+from breachgate.scan import fail_on_for, run
 from breachgate.web import create_web_app
 from targetapp.vulnerable_shop import create_app
 
@@ -157,3 +157,46 @@ def test_web_scan_runs_against_a_local_target(web):
         assert "DON'T SHIP" in d["report_html"]
     finally:
         srv.shutdown()
+
+
+def test_web_page_has_optional_auth_field(web):
+    assert 'id="cookie"' in web.get("/").get_data(as_text=True)
+
+
+# ------------------------------------------------------------------ capabilities
+def test_authenticated_fetcher_carries_credentials():
+    f = ClientFetcher(create_app().test_client(),
+                      auth={"bearer": "tok", "headers": ["X-Role: admin"], "cookies": ["sid=abc"]})
+    assert f.default_headers["Authorization"] == "Bearer tok"
+    assert f.default_headers["X-Role"] == "admin"
+    merged = f._merge({"Z": "1"})
+    assert merged["Authorization"] == "Bearer tok" and merged["Z"] == "1"
+
+
+def test_skip_excludes_checks():
+    r = run(fetcher(False), skip=["sql-injection"])
+    assert "sql-injection" not in r.ran_ids
+    assert r.ran == len(REGISTRY) - 1
+
+
+def test_fail_on_threshold_changes_what_blocks():
+    hi = run(fetcher(False))                                      # default: critical + high block
+    crit = run(fetcher(False), fail_on=fail_on_for("critical"))  # only critical blocks
+    assert len(crit.blocking) < len(hi.blocking)
+    assert crit.verdict == "BLOCK" and hi.verdict == "BLOCK"
+    assert run(fetcher(True), fail_on=fail_on_for("low")).verdict == "SHIP"  # a clean app ships at any gate
+
+
+def test_baseline_accepts_findings_so_they_do_not_block():
+    blocking_ids = {f.check for f in VULN.blocking}
+    r = run(fetcher(False), accepted=blocking_ids)
+    assert r.verdict == "SHIP"                      # every blocking finding accepted
+    assert len(r.findings) == len(VULN.findings)    # still fully reported
+
+
+def test_sarif_export_is_valid():
+    s = to_sarif(VULN)
+    assert s["version"] == "2.1.0"
+    assert s["runs"][0]["tool"]["driver"]["name"] == "BreachGate"
+    assert len(s["runs"][0]["results"]) == len(VULN.findings)
+    assert any(res["level"] == "error" for res in s["runs"][0]["results"])

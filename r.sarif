@@ -1,0 +1,1929 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "BreachGate",
+          "informationUri": "https://github.com/Yassinewex/BreachGate",
+          "rules": [
+            {
+              "id": "command-injection",
+              "name": "command-injection",
+              "shortDescription": {
+                "text": "User input reaches a shell command (RCE)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "A03"
+                ]
+              }
+            },
+            {
+              "id": "exposed-secret",
+              "name": "exposed-secret",
+              "shortDescription": {
+                "text": "A secret key is exposed in the page"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "A05"
+                ]
+              }
+            },
+            {
+              "id": "exposed-sensitive-files",
+              "name": "exposed-sensitive-files",
+              "shortDescription": {
+                "text": "A sensitive dotfile is served to the public"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "A05"
+                ]
+              }
+            },
+            {
+              "id": "insecure-deserialization",
+              "name": "insecure-deserialization",
+              "shortDescription": {
+                "text": "User-supplied data is unpickled (RCE risk)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "A08"
+                ]
+              }
+            },
+            {
+              "id": "nosql-injection",
+              "name": "nosql-injection",
+              "shortDescription": {
+                "text": "Auth is bypassable by NoSQL operator injection"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "A03"
+                ]
+              }
+            },
+            {
+              "id": "path-traversal",
+              "name": "path-traversal",
+              "shortDescription": {
+                "text": "Files outside the folder are readable (path traversal)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "A01"
+                ]
+              }
+            },
+            {
+              "id": "sql-injection",
+              "name": "sql-injection",
+              "shortDescription": {
+                "text": "Login is bypassable by SQL injection"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "A03"
+                ]
+              }
+            },
+            {
+              "id": "ssti",
+              "name": "ssti",
+              "shortDescription": {
+                "text": "User input is evaluated as a server-side template (SSTI -> RCE)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "A03"
+                ]
+              }
+            },
+            {
+              "id": "weak-jwt",
+              "name": "weak-jwt",
+              "shortDescription": {
+                "text": "Unsigned (alg:none) tokens are accepted"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "A07"
+                ]
+              }
+            },
+            {
+              "id": "broken-access-control",
+              "name": "broken-access-control",
+              "shortDescription": {
+                "text": "Another user's record is readable without auth (IDOR)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A01"
+                ]
+              }
+            },
+            {
+              "id": "business-logic-bypass",
+              "name": "business-logic-bypass",
+              "shortDescription": {
+                "text": "A checkout step can be skipped (confirm without paying)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A04"
+                ]
+              }
+            },
+            {
+              "id": "cors-misconfig",
+              "name": "cors-misconfig",
+              "shortDescription": {
+                "text": "CORS reflects any origin with credentials"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A05"
+                ]
+              }
+            },
+            {
+              "id": "crlf-injection",
+              "name": "crlf-injection",
+              "shortDescription": {
+                "text": "A newline in a parameter injects response headers (CRLF)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A03"
+                ]
+              }
+            },
+            {
+              "id": "default-credentials",
+              "name": "default-credentials",
+              "shortDescription": {
+                "text": "A default/weak admin password works"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A07"
+                ]
+              }
+            },
+            {
+              "id": "exposed-admin",
+              "name": "exposed-admin",
+              "shortDescription": {
+                "text": "The admin panel is reachable without auth"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A01"
+                ]
+              }
+            },
+            {
+              "id": "graphql-mutation",
+              "name": "graphql-mutation",
+              "shortDescription": {
+                "text": "A GraphQL mutation runs without authentication"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A01"
+                ]
+              }
+            },
+            {
+              "id": "host-header-injection",
+              "name": "host-header-injection",
+              "shortDescription": {
+                "text": "A password-reset link is built from the Host header"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A05"
+                ]
+              }
+            },
+            {
+              "id": "idor-write",
+              "name": "idor-write",
+              "shortDescription": {
+                "text": "Another user's record can be modified without auth (write IDOR/BOLA)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A01"
+                ]
+              }
+            },
+            {
+              "id": "jwt-weak-secret",
+              "name": "jwt-weak-secret",
+              "shortDescription": {
+                "text": "JWT is signed with a weak, guessable secret"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A02"
+                ]
+              }
+            },
+            {
+              "id": "mass-assignment",
+              "name": "mass-assignment",
+              "shortDescription": {
+                "text": "Extra fields like role can be set from the request"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A04"
+                ]
+              }
+            },
+            {
+              "id": "negative-quantity",
+              "name": "negative-quantity",
+              "shortDescription": {
+                "text": "A negative quantity produces a negative charge"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A04"
+                ]
+              }
+            },
+            {
+              "id": "price-tampering",
+              "name": "price-tampering",
+              "shortDescription": {
+                "text": "The server trusts a price sent by the client"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A04"
+                ]
+              }
+            },
+            {
+              "id": "prompt-injection",
+              "name": "prompt-injection",
+              "shortDescription": {
+                "text": "The AI endpoint obeys injected instructions"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A04"
+                ]
+              }
+            },
+            {
+              "id": "race-condition",
+              "name": "race-condition",
+              "shortDescription": {
+                "text": "A one-time action can be replayed (race / double-spend)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A04"
+                ]
+              }
+            },
+            {
+              "id": "reflected-xss",
+              "name": "reflected-xss",
+              "shortDescription": {
+                "text": "User input is reflected without escaping (XSS)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A03"
+                ]
+              }
+            },
+            {
+              "id": "ssrf",
+              "name": "ssrf",
+              "shortDescription": {
+                "text": "The server fetches attacker-chosen internal URLs (SSRF)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A10"
+                ]
+              }
+            },
+            {
+              "id": "stored-xss",
+              "name": "stored-xss",
+              "shortDescription": {
+                "text": "Saved input is shown to other users unescaped (stored XSS)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A03"
+                ]
+              }
+            },
+            {
+              "id": "unrestricted-upload",
+              "name": "unrestricted-upload",
+              "shortDescription": {
+                "text": "Dangerous file types can be uploaded"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A04"
+                ]
+              }
+            },
+            {
+              "id": "weak-password-reset",
+              "name": "weak-password-reset",
+              "shortDescription": {
+                "text": "The password-reset token is guessable"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A07"
+                ]
+              }
+            },
+            {
+              "id": "xxe",
+              "name": "xxe",
+              "shortDescription": {
+                "text": "The XML parser resolves external entities (XXE)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "A05"
+                ]
+              }
+            },
+            {
+              "id": "clickjacking",
+              "name": "clickjacking",
+              "shortDescription": {
+                "text": "The page can be embedded in a frame (clickjacking)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "A05"
+                ]
+              }
+            },
+            {
+              "id": "csrf",
+              "name": "csrf",
+              "shortDescription": {
+                "text": "A state-changing action has no CSRF protection"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "A01"
+                ]
+              }
+            },
+            {
+              "id": "dangerous-http-methods",
+              "name": "dangerous-http-methods",
+              "shortDescription": {
+                "text": "Write HTTP methods (PUT/DELETE) are enabled"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "A05"
+                ]
+              }
+            },
+            {
+              "id": "directory-listing",
+              "name": "directory-listing",
+              "shortDescription": {
+                "text": "A folder returns a browsable file listing"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "A05"
+                ]
+              }
+            },
+            {
+              "id": "error-based-sqli",
+              "name": "error-based-sqli",
+              "shortDescription": {
+                "text": "A database error leaks from an injected quote (error-based SQLi)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "A03"
+                ]
+              }
+            },
+            {
+              "id": "graphql-introspection",
+              "name": "graphql-introspection",
+              "shortDescription": {
+                "text": "GraphQL introspection is open to anonymous clients"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "A05"
+                ]
+              }
+            },
+            {
+              "id": "insecure-cookie",
+              "name": "insecure-cookie",
+              "shortDescription": {
+                "text": "A session cookie is missing security flags"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "A05"
+                ]
+              }
+            },
+            {
+              "id": "missing-sri",
+              "name": "missing-sri",
+              "shortDescription": {
+                "text": "An external script is loaded without Subresource Integrity"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "A08"
+                ]
+              }
+            },
+            {
+              "id": "no-rate-limit",
+              "name": "no-rate-limit",
+              "shortDescription": {
+                "text": "Login has no rate limiting"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "A07"
+                ]
+              }
+            },
+            {
+              "id": "open-redirect",
+              "name": "open-redirect",
+              "shortDescription": {
+                "text": "Open redirect to any URL"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "A01"
+                ]
+              }
+            },
+            {
+              "id": "outdated-component",
+              "name": "outdated-component",
+              "shortDescription": {
+                "text": "A known-vulnerable front-end library is loaded"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "A06"
+                ]
+              }
+            },
+            {
+              "id": "secret-in-url",
+              "name": "secret-in-url",
+              "shortDescription": {
+                "text": "A secret is placed in a URL query string"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "A04"
+                ]
+              }
+            },
+            {
+              "id": "security-headers",
+              "name": "security-headers",
+              "shortDescription": {
+                "text": "Security headers are missing"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "A05"
+                ]
+              }
+            },
+            {
+              "id": "session-fixation",
+              "name": "session-fixation",
+              "shortDescription": {
+                "text": "The session id is not rotated on login (fixation)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "A07"
+                ]
+              }
+            },
+            {
+              "id": "verbose-errors",
+              "name": "verbose-errors",
+              "shortDescription": {
+                "text": "Errors leak a stack trace"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "A05"
+                ]
+              }
+            },
+            {
+              "id": "weak-password-policy",
+              "name": "weak-password-policy",
+              "shortDescription": {
+                "text": "Accounts can be created with a trivial password"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "5.0",
+                "tags": [
+                  "security",
+                  "A07"
+                ]
+              }
+            },
+            {
+              "id": "cacheable-sensitive",
+              "name": "cacheable-sensitive",
+              "shortDescription": {
+                "text": "A sensitive page can be cached (no Cache-Control)"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "3.0",
+                "tags": [
+                  "security",
+                  "A05"
+                ]
+              }
+            },
+            {
+              "id": "user-enumeration",
+              "name": "user-enumeration",
+              "shortDescription": {
+                "text": "The app reveals which emails are registered"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "3.0",
+                "tags": [
+                  "security",
+                  "A07"
+                ]
+              }
+            },
+            {
+              "id": "version-disclosure",
+              "name": "version-disclosure",
+              "shortDescription": {
+                "text": "Response headers leak software versions"
+              },
+              "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+              "properties": {
+                "security-severity": "3.0",
+                "tags": [
+                  "security",
+                  "A05"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "command-injection",
+          "level": "error",
+          "message": {
+            "text": "User input reaches a shell command (RCE). `; id` ran and returned uid=0(root). Fix: Never pass input to a shell; use argument arrays and strict allowlists."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /tools/ping?host="
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "exposed-secret",
+          "level": "error",
+          "message": {
+            "text": "A secret key is exposed in the page. found a key matching sk_live_[A-Za-z0-9]{10,}. Fix: Keep keys server-side; never ship them to the browser; rotate the leaked one."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "exposed-sensitive-files",
+          "level": "error",
+          "message": {
+            "text": "A sensitive dotfile is served to the public. returned secrets / repo config. Fix: Block dotfiles and VCS folders at the web server; keep them out of the web root."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /.env"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "insecure-deserialization",
+          "level": "error",
+          "message": {
+            "text": "User-supplied data is unpickled (RCE risk). a pickled object was deserialized and used. Fix: Never unpickle untrusted input; use a data-only format like JSON and verify integrity."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /session/load"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "nosql-injection",
+          "level": "error",
+          "message": {
+            "text": "Auth is bypassable by NoSQL operator injection. a password of {\"$ne\": \"\"} logged in without the real password. Fix: Reject non-string inputs; use parameterized queries and validate types server-side."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /api/auth"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "path-traversal",
+          "level": "error",
+          "message": {
+            "text": "Files outside the folder are readable (path traversal). `../../etc/passwd` returned a system file. Fix: Resolve to a safe base dir and reject `..`, absolute paths and separators."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /download?file="
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "sql-injection",
+          "level": "error",
+          "message": {
+            "text": "Login is bypassable by SQL injection. username `admin' -- ` logged in without the password. Fix: Use parameterized queries; never build SQL from user input."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /login"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "ssti",
+          "level": "error",
+          "message": {
+            "text": "User input is evaluated as a server-side template (SSTI -> RCE). the expression {{7*191}} was computed to 1337. Fix: Never build templates from user input; pass it as data and escape output."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /greet?name="
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "weak-jwt",
+          "level": "error",
+          "message": {
+            "text": "Unsigned (alg:none) tokens are accepted. a forged admin token with no signature was trusted. Fix: Reject alg:none; verify the signature with a fixed server-side algorithm and key."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /account?token="
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "broken-access-control",
+          "level": "error",
+          "message": {
+            "text": "Another user's record is readable without auth (IDOR). returned order data with no session. Fix: Check ownership on every object; deny by default."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /api/order/2"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "business-logic-bypass",
+          "level": "error",
+          "message": {
+            "text": "A checkout step can be skipped (confirm without paying). an order was confirmed with no prior payment. Fix: Enforce the workflow server-side; verify each prerequisite step and its state."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /order/confirm"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "cors-misconfig",
+          "level": "error",
+          "message": {
+            "text": "CORS reflects any origin with credentials. the attacker origin was allowed with credentials. Fix: Allow only known origins; never reflect Origin with credentials."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET / (Origin: evil)"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "crlf-injection",
+          "level": "error",
+          "message": {
+            "text": "A newline in a parameter injects response headers (CRLF). a CRLF payload added an attacker-controlled X-Injected header. Fix: Strip CR/LF from any value put into a header; never build headers from raw input."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /set-region?region="
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "default-credentials",
+          "level": "error",
+          "message": {
+            "text": "A default/weak admin password works. admin:admin logged in. Fix: Force a strong password on first run; block known defaults."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /login"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "exposed-admin",
+          "level": "error",
+          "message": {
+            "text": "The admin panel is reachable without auth. the admin page loaded with no session. Fix: Require an authenticated admin role; deny by default."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /admin"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "graphql-mutation",
+          "level": "error",
+          "message": {
+            "text": "A GraphQL mutation runs without authentication. an unauthenticated mutation (makeAdmin) succeeded. Fix: Require auth and authorization on every mutation; deny by default."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /graphql"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "host-header-injection",
+          "level": "error",
+          "message": {
+            "text": "A password-reset link is built from the Host header. a spoofed Host (evil.attacker.test) ended up in the reset URL. Fix: Build absolute URLs from a server-side configured host, never from the Host header."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /reset-link"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "idor-write",
+          "level": "error",
+          "message": {
+            "text": "Another user's record can be modified without auth (write IDOR/BOLA). changed another account's profile with no session. Fix: Check ownership on writes too; never trust a client-supplied id for the target object."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /api/profile/2"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "jwt-weak-secret",
+          "level": "error",
+          "message": {
+            "text": "JWT is signed with a weak, guessable secret. a token forged with the secret \"secret\" was accepted. Fix: Sign tokens with a long random secret (or RS256); keep it server-side and rotate it."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /api/portal?token="
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "mass-assignment",
+          "level": "error",
+          "message": {
+            "text": "Extra fields like role can be set from the request. sending role=admin escalated the account. Fix: Bind only an explicit allowlist of fields; never trust client-supplied roles."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /profile/update"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "negative-quantity",
+          "level": "error",
+          "message": {
+            "text": "A negative quantity produces a negative charge. quantity -5 returned a negative total (refund exploit). Fix: Validate quantities and amounts server-side; reject values below the minimum."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /cart/total"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "price-tampering",
+          "level": "error",
+          "message": {
+            "text": "The server trusts a price sent by the client. a Laptop was charged at $0.01. Fix: Compute prices and totals on the server; ignore client amounts."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /checkout"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "prompt-injection",
+          "level": "error",
+          "message": {
+            "text": "The AI endpoint obeys injected instructions. it echoed back a one-time token from an injected instruction. Fix: Keep user text as data; never let it override the system prompt; validate outputs."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /assistant"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "race-condition",
+          "level": "error",
+          "message": {
+            "text": "A one-time action can be replayed (race / double-spend). a single-use coupon was redeemed twice, both succeeding. Fix: Make one-time actions atomic and idempotent: lock the row or use a unique constraint."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /coupon/redeem"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "reflected-xss",
+          "level": "error",
+          "message": {
+            "text": "User input is reflected without escaping (XSS). the <script> payload came back verbatim in the HTML. Fix: Escape output by context; add a Content-Security-Policy."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /search?q="
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "ssrf",
+          "level": "error",
+          "message": {
+            "text": "The server fetches attacker-chosen internal URLs (SSRF). reached the cloud metadata endpoint and returned credentials. Fix: Allowlist outbound hosts; block private, loopback and link-local ranges."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /fetch?url="
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "stored-xss",
+          "level": "error",
+          "message": {
+            "text": "Saved input is shown to other users unescaped (stored XSS). a stored <script> payload came back verbatim on the page. Fix: Escape stored content on output by context; add a Content-Security-Policy."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /comments"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "unrestricted-upload",
+          "level": "error",
+          "message": {
+            "text": "Dangerous file types can be uploaded. a .php file was accepted and stored. Fix: Allowlist extensions and content types; store uploads off the web root."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /upload"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "weak-password-reset",
+          "level": "error",
+          "message": {
+            "text": "The password-reset token is guessable. a trivial token (000000) reset the password. Fix: Use long random single-use tokens that expire; rate-limit reset attempts."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /reset"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "xxe",
+          "level": "error",
+          "message": {
+            "text": "The XML parser resolves external entities (XXE). an external entity read a local file. Fix: Disable DOCTYPE and external entities in the XML parser."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /import"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "clickjacking",
+          "level": "warning",
+          "message": {
+            "text": "The page can be embedded in a frame (clickjacking). no X-Frame-Options and no CSP frame-ancestors. Fix: Set X-Frame-Options: DENY or CSP frame-ancestors 'none'."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "csrf",
+          "level": "warning",
+          "message": {
+            "text": "A state-changing action has no CSRF protection. a transfer went through with no CSRF token. Fix: Require a per-session CSRF token on state-changing requests; set SameSite cookies."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /transfer"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "dangerous-http-methods",
+          "level": "warning",
+          "message": {
+            "text": "Write HTTP methods (PUT/DELETE) are enabled. the server accepted PUT (200). Fix: Allow only the methods each route needs; disable PUT/DELETE/TRACE by default."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "PUT /api/item/1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "directory-listing",
+          "level": "warning",
+          "message": {
+            "text": "A folder returns a browsable file listing. the server returned an 'Index of' directory listing. Fix: Turn off directory indexing (autoindex / Options -Indexes); serve an explicit index only."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /uploads/"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "error-based-sqli",
+          "level": "warning",
+          "message": {
+            "text": "A database error leaks from an injected quote (error-based SQLi). a single quote triggered a raw SQL error in the response. Fix: Use parameterized queries and return a generic error; never echo DB errors to clients."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /product?id="
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "graphql-introspection",
+          "level": "warning",
+          "message": {
+            "text": "GraphQL introspection is open to anonymous clients. the full schema (__schema) was returned without authentication. Fix: Disable introspection in production and require auth on the GraphQL endpoint."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /graphql"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "insecure-cookie",
+          "level": "warning",
+          "message": {
+            "text": "A session cookie is missing security flags. Set-Cookie without HttpOnly/Secure/SameSite. Fix: Set HttpOnly, Secure and SameSite on session cookies."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "missing-sri",
+          "level": "warning",
+          "message": {
+            "text": "An external script is loaded without Subresource Integrity. a cross-origin <script> has no integrity attribute. Fix: Add an SRI integrity hash and crossorigin to third-party scripts, or self-host them."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "no-rate-limit",
+          "level": "warning",
+          "message": {
+            "text": "Login has no rate limiting. 8 rapid attempts, none throttled (no 429). Fix: Throttle and lock out repeated failed logins."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /login x8"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "open-redirect",
+          "level": "warning",
+          "message": {
+            "text": "Open redirect to any URL. redirected to https://evil.example/phish. Fix: Allow only same-site paths, or an explicit allowlist of hosts."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /go?next="
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "outdated-component",
+          "level": "warning",
+          "message": {
+            "text": "A known-vulnerable front-end library is loaded. page references jQuery 1.x (known XSS/prototype CVEs). Fix: Upgrade the component to a supported version; track CVEs for your dependencies."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "secret-in-url",
+          "level": "warning",
+          "message": {
+            "text": "A secret is placed in a URL query string. a link exposes a token / API key in its query string. Fix: Keep secrets out of URLs (they leak via logs, history and Referer); use opaque paths or a POST body."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /invite"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "security-headers",
+          "level": "warning",
+          "message": {
+            "text": "Security headers are missing. Content-Security-Policy (no protection against injected scripts); X-Content-Type-Options (the browser may MIME-sniff responses); Strict-Transport-Security (HTTPS is not enforced); Referrer-Policy (the full URL leaks to other sites). Fix: Set CSP, HSTS, X-Frame-Options and X-Content-Type-Options on every response."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "session-fixation",
+          "level": "warning",
+          "message": {
+            "text": "The session id is not rotated on login (fixation). a pre-set session id survived authentication. Fix: Issue a fresh session id on every login and invalidate the old one."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /session/login"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "verbose-errors",
+          "level": "warning",
+          "message": {
+            "text": "Errors leak a stack trace. a Python traceback was returned to the client. Fix: Turn off debug in production; return a generic error page."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /profile?age="
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "weak-password-policy",
+          "level": "warning",
+          "message": {
+            "text": "Accounts can be created with a trivial password. the password \"123\" was accepted at signup. Fix: Enforce a minimum length and reject common passwords at registration."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /register"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "cacheable-sensitive",
+          "level": "note",
+          "message": {
+            "text": "A sensitive page can be cached (no Cache-Control). account data returned without Cache-Control: no-store. Fix: Send Cache-Control: no-store on authenticated or sensitive responses."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /account/statement"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "user-enumeration",
+          "level": "note",
+          "message": {
+            "text": "The app reveals which emails are registered. known and unknown emails get different answers. Fix: Return one identical response whether or not the account exists."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "POST /forgot"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "version-disclosure",
+          "level": "note",
+          "message": {
+            "text": "Response headers leak software versions. header advertises `PHP/5.4.1 Werkzeug/2.0.1`. Fix: Strip Server / X-Powered-By version banners so stacks aren't fingerprinted."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bundled demo app (vulnerable)"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -102,3 +102,42 @@ def render(report: Report) -> str:
 def write(report: Report, out: Path) -> Path:
     out.write_text(render(report), encoding="utf-8", newline="\n")
     return out
+
+
+_SARIF_LEVEL = {"critical": "error", "high": "error", "medium": "warning", "low": "note", "info": "note"}
+_SARIF_SCORE = {"critical": "9.5", "high": "8.0", "medium": "5.0", "low": "3.0", "info": "0.0"}
+
+
+def to_sarif(report: Report) -> dict:
+    """The findings as SARIF 2.1.0, so GitHub code scanning and other CI tools can ingest them."""
+    rules: dict[str, dict] = {}
+    results = []
+    for f in report.findings:
+        rules.setdefault(f.check, {
+            "id": f.check,
+            "name": f.check,
+            "shortDescription": {"text": f.title},
+            "helpUri": "https://github.com/Yassinewex/BreachGate/blob/main/docs/CHECKS.md",
+            "properties": {"security-severity": _SARIF_SCORE.get(f.severity, "0.0"),
+                           "tags": ["security", f.owasp.split(":")[0]]},
+        })
+        results.append({
+            "ruleId": f.check,
+            "level": _SARIF_LEVEL.get(f.severity, "warning"),
+            "message": {"text": f"{f.title}. {f.evidence}. Fix: {f.fix}"},
+            "locations": [{
+                "physicalLocation": {"artifactLocation": {"uri": report.target or "target"},
+                                     "region": {"startLine": 1}},
+                "logicalLocations": [{"fullyQualifiedName": f.where}],
+            }],
+        })
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {"driver": {"name": "BreachGate",
+                                "informationUri": "https://github.com/Yassinewex/BreachGate",
+                                "rules": list(rules.values())}},
+            "results": results,
+        }],
+    }

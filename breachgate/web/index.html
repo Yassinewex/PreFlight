@@ -196,6 +196,12 @@
         <label for="auth"><strong>I own this site, or I have written permission to test it.</strong>
           Scanning a system without authorization is illegal. Required for any target that is not localhost.</label>
       </div>
+      <div class="authrow" style="margin-top:10px">
+        <input type="text" id="cookie" class="mono"
+          style="width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--line2);background:var(--bg2,#0e1622);color:var(--text,#e8ecf5);font-size:13px"
+          placeholder="Optional — session cookie (name=value) to scan as a logged-in user"
+          aria-label="Session cookie for an authenticated scan">
+      </div>
       <div class="hint"><b>Tip:</b> point it at a <b>staging</b> copy when you can — the checks send real
         requests (a test upload, a tiny transfer, a reset), so run it at a quiet time and review the site after.</div>
       <div class="err" id="err"></div>
@@ -325,11 +331,12 @@ $("#form").addEventListener("submit", async (e)=>{
   e.preventDefault(); clearErr(); $("#results").classList.remove("on");
   let url=$("#url").value.trim(); if(!url){ showErr("Enter a URL to scan."); return; }
   const authorized=$("#auth").checked;
+  const cookie=$("#cookie").value.trim();
   $("#loadtarget").textContent=url;
   $("#loading").classList.add("on"); $("#go").disabled=true;
   try{
     const r=await fetch("/api/scan",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({url,authorized})});
+      body:JSON.stringify({url,authorized,cookie})});
     const d=await r.json();
     if(!r.ok){ showErr(d.error||("Scan failed ("+r.status+").")); return; }
     render(d);

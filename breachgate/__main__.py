@@ -26,8 +26,8 @@ from .checks import REGISTRY
 from .docs import build as build_docs
 from .http import ClientFetcher, RequestsFetcher
 from .model import SEVERITIES
-from .report import render
-from .scan import Report, run
+from .report import render, to_sarif
+from .scan import Report, fail_on_for, run
 
 
 def _print_table(r: Report) -> None:
@@ -42,10 +42,19 @@ def _print_table(r: Report) -> None:
 
 def _emit(r: Report, fmt: str, report_path: str | None) -> None:
     if report_path:
-        Path(report_path).write_text(render(r), encoding="utf-8", newline="\n")
+        p = Path(report_path)
+        if p.suffix == ".sarif":
+            text = json.dumps(to_sarif(r), indent=2)
+        elif p.suffix == ".json":
+            text = json.dumps(r.to_dict(), indent=2)
+        else:
+            text = render(r)
+        p.write_text(text, encoding="utf-8", newline="\n")
         print(f"Wrote {report_path}")
     if fmt == "json":
         print(json.dumps(r.to_dict(), indent=2))
+    elif fmt == "sarif":
+        print(json.dumps(to_sarif(r), indent=2))
     else:
         _print_table(r)
 
@@ -62,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
 
     d = sub.add_parser("demo")
     d.add_argument("--hardened", action="store_true")
-    d.add_argument("--format", choices=["table", "json"], default="table")
+    d.add_argument("--format", choices=["table", "json", "sarif"], default="table")
     d.add_argument("--report")
 
     s = sub.add_parser("scan")
@@ -70,7 +79,17 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--i-am-authorized", action="store_true", dest="authorized",
                    help="confirm you own the target or have written permission to test it (required off localhost)")
     s.add_argument("--only", help="comma-separated check ids")
-    s.add_argument("--format", choices=["table", "json"], default="table")
+    s.add_argument("--skip", help="comma-separated check ids to skip")
+    s.add_argument("--fail-on", choices=["critical", "high", "medium", "low"], default="high", dest="fail_on",
+                   help="lowest severity that blocks the ship verdict (default: high)")
+    s.add_argument("--baseline", help="JSON file: a list of check ids to accept so they don't block")
+    s.add_argument("--cookie", action="append", metavar="NAME=VALUE",
+                   help="send a session cookie, repeatable — scan as a logged-in user")
+    s.add_argument("--bearer", help="send Authorization: Bearer <token> on every request")
+    s.add_argument("--header", action="append", metavar="NAME:VALUE", help="send an extra header, repeatable")
+    s.add_argument("--login-url", dest="login_url", help="path to POST credentials to before scanning, e.g. /login")
+    s.add_argument("--login-data", dest="login_data", help="form body for --login-url, e.g. 'user=a&pass=b'")
+    s.add_argument("--format", choices=["table", "json", "sarif"], default="table")
     s.add_argument("--report")
 
     w = sub.add_parser("serve")
@@ -111,7 +130,15 @@ def main(argv: list[str] | None = None) -> int:
             print(str(e), file=sys.stderr)
             return 2
         only = [x.strip() for x in args.only.split(",")] if args.only else None
-        r = run(RequestsFetcher(url), target=url, only=only)
+        skip = [x.strip() for x in args.skip.split(",")] if args.skip else None
+        accepted = set(json.loads(Path(args.baseline).read_text(encoding="utf-8"))) if args.baseline else None
+        auth = {"cookies": args.cookie or [], "headers": args.header or [], "bearer": args.bearer}
+        fetcher = RequestsFetcher(url, auth=auth)
+        if args.login_url:
+            from urllib.parse import parse_qsl
+            fetcher.login(args.login_url, dict(parse_qsl(args.login_data or "")))
+        r = run(fetcher, target=url, only=only, skip=skip,
+                fail_on=fail_on_for(args.fail_on), accepted=accepted)
         _emit(r, args.format, args.report)
         return 0 if r.verdict == "SHIP" else 1
 

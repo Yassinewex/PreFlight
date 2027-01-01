@@ -152,6 +152,49 @@ Localhost is always allowed; everything else needs that flag. That gate is what 
 
 ---
 
+## 🔧 Use it for real
+
+**Scan behind a login.** Most of an app lives after sign-in, so point the scanner at an authenticated
+session — a cookie, a bearer token, or a login form it submits first:
+
+```
+# carry a session cookie (or a bearer token) on every request
+python -m breachgate scan https://app.example.com --cookie "session=eyJ..." --i-am-authorized
+python -m breachgate scan https://app.example.com --bearer "<jwt>" --i-am-authorized
+
+# or log in first, then scan as that user
+python -m breachgate scan https://app.example.com --login-url /login \
+  --login-data "username=qa&password=..." --i-am-authorized
+```
+
+**Tune the gate.** Choose the severity that blocks a release, skip a check, or accept known findings
+from a baseline file so they stop failing the build:
+
+```
+python -m breachgate scan <url> --fail-on critical --i-am-authorized   # only criticals block
+python -m breachgate scan <url> --skip no-rate-limit,version-disclosure --i-am-authorized
+python -m breachgate scan <url> --baseline accepted.json --i-am-authorized
+```
+
+`accepted.json` is just a list of check ids you've reviewed and accepted: `["version-disclosure", "clickjacking"]`.
+
+**Plug into CI (SARIF → GitHub code scanning).** BreachGate exits non-zero on a block and can emit SARIF,
+so findings show up in the repo's Security tab:
+
+```yaml
+# .github/workflows/breachgate.yml
+- run: pip install -r requirements.txt
+- run: python -m breachgate scan "$STAGING_URL" --i-am-authorized --fail-on high --report bg.sarif
+  continue-on-error: true
+- uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: bg.sarif
+```
+
+`--format json|sarif|table` also prints to stdout; `--report out.html|out.json|out.sarif` writes by extension.
+
+---
+
 ## 📊 Honest about what it is
 - The engine, the 49 checks, the verdict and the report are the original work here, and it's fully tested (65 tests).
 - **No false confidence.** The report ends with a coverage list — every check, ✓ clean or ✗ flagged — and says plainly that a clean result means *these* checks passed on the paths it reached, not that the app is secure. Untested routes and business logic can still hold flaws.

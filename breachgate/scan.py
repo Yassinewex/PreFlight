@@ -13,6 +13,12 @@ from .model import SEVERITIES, Finding
 
 WEIGHT = {"critical": 40, "high": 20, "medium": 8, "low": 3, "info": 0}
 BLOCK_ON = ("critical", "high")
+SEVERITY_ORDER = ("critical", "high", "medium", "low")
+
+
+def fail_on_for(level: str) -> tuple:
+    """Severities at or above `level` — what `--fail-on <level>` blocks on."""
+    return SEVERITY_ORDER[: SEVERITY_ORDER.index(level) + 1]
 
 
 @dataclass
@@ -22,6 +28,8 @@ class Report:
     skipped: dict = field(default_factory=dict)
     ran: int = 0
     ran_ids: list[str] = field(default_factory=list)
+    fail_on: tuple = BLOCK_ON            # severities that block the ship verdict
+    accepted: set = field(default_factory=set)  # check ids accepted via a baseline (do not block)
 
     @property
     def flagged_ids(self) -> set[str]:
@@ -39,7 +47,8 @@ class Report:
 
     @property
     def blocking(self) -> list[Finding]:
-        return [f for f in self.findings if f.severity in BLOCK_ON]
+        return [f for f in self.findings
+                if f.severity in self.fail_on and f.check not in self.accepted]
 
     @property
     def verdict(self) -> str:
@@ -58,6 +67,8 @@ class Report:
             "checks_run_ids": self.ran_ids,
             "clean_checks": self.clean_ids,
             "blocking": len(self.blocking),
+            "fail_on": list(self.fail_on),
+            "accepted": sorted(self.accepted),
             "counts": self.counts(),
             "findings": [
                 {"check": f.check, "title": f.title, "severity": f.severity,
@@ -68,12 +79,15 @@ class Report:
         }
 
 
-def run(fetcher, target: str = "", only: list[str] | None = None) -> Report:
+def run(fetcher, target: str = "", only: list[str] | None = None, skip: list[str] | None = None,
+        fail_on: tuple = BLOCK_ON, accepted: set | None = None) -> Report:
     findings: list[Finding] = []
     skipped: dict = {}
     ran_ids: list[str] = []
     for cid, fn in REGISTRY.items():
         if only and cid not in only:
+            continue
+        if skip and cid in skip:
             continue
         ran_ids.append(cid)
         result = fn(fetcher)
@@ -82,4 +96,5 @@ def run(fetcher, target: str = "", only: list[str] | None = None) -> Report:
         findings += result.findings
     findings.sort(key=lambda f: f.sort_key())
     return Report(target=target or getattr(fetcher, "base_url", ""), findings=findings,
-                  skipped=skipped, ran=len(ran_ids), ran_ids=ran_ids)
+                  skipped=skipped, ran=len(ran_ids), ran_ids=ran_ids,
+                  fail_on=tuple(fail_on), accepted=set(accepted or ()))

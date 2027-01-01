@@ -42,8 +42,15 @@ def create_web_app():
         except NotAuthorized as e:
             return jsonify(error=str(e)), 403
 
+        auth: dict = {}
+        cookie = (data.get("cookie") or "").strip()
+        bearer = (data.get("bearer") or "").strip()
+        if cookie:
+            auth["cookies"] = [cookie]       # scan as a logged-in user
+        if bearer:
+            auth["bearer"] = bearer
         try:
-            report = run(RequestsFetcher(target), target=target)
+            report = run(RequestsFetcher(target, auth=auth or None), target=target)
         except Exception as e:  # a connection the scanner could not complete
             return jsonify(error=f"Could not scan {target}: {e}"), 502
 
