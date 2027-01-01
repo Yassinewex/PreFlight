@@ -3,7 +3,7 @@
 BreachGate runs these against your app, each one a light, non-destructive probe.
 A finding at **critical** or **high** blocks the ship verdict.
 
-**39 checks.** Below is what each found on the bundled vulnerable demo app.
+**46 checks.** Below is what each found on the bundled vulnerable demo app.
 
 | Check | Severity | Proven at | OWASP | Fix |
 |---|---|---|---|---|
@@ -19,6 +19,7 @@ A finding at **critical** or **high** blocks the ship verdict.
 | `broken-access-control` | high | `GET /api/order/2` | A01:2021 Broken Access Control | Check ownership on every object; deny by default. |
 | `business-logic-bypass` | high | `POST /order/confirm` | A04:2021 Insecure Design | Enforce the workflow server-side; verify each prerequisite step and its state. |
 | `cors-misconfig` | high | `GET / (Origin: evil)` | A05:2021 Security Misconfiguration | Allow only known origins; never reflect Origin with credentials. |
+| `crlf-injection` | high | `GET /set-region?region=` | A03:2021 Injection | Strip CR/LF from any value put into a header; never build headers from raw input. |
 | `default-credentials` | high | `POST /login` | A07:2021 Identification & Auth Failures | Force a strong password on first run; block known defaults. |
 | `exposed-admin` | high | `GET /admin` | A01:2021 Broken Access Control | Require an authenticated admin role; deny by default. |
 | `host-header-injection` | high | `POST /reset-link` | A05:2021 Security Misconfiguration | Build absolute URLs from a server-side configured host, never from the Host header. |
@@ -30,20 +31,26 @@ A finding at **critical** or **high** blocks the ship verdict.
 | `race-condition` | high | `POST /coupon/redeem` | A04:2021 Insecure Design | Make one-time actions atomic and idempotent: lock the row or use a unique constraint. |
 | `reflected-xss` | high | `GET /search?q=` | A03:2021 Injection | Escape output by context; add a Content-Security-Policy. |
 | `ssrf` | high | `GET /fetch?url=` | A10:2021 Server-Side Request Forgery | Allowlist outbound hosts; block private, loopback and link-local ranges. |
+| `stored-xss` | high | `POST /comments` | A03:2021 Injection | Escape stored content on output by context; add a Content-Security-Policy. |
 | `unrestricted-upload` | high | `POST /upload` | A04:2021 Insecure Design | Allowlist extensions and content types; store uploads off the web root. |
 | `weak-password-reset` | high | `POST /reset` | A07:2021 Identification & Auth Failures | Use long random single-use tokens that expire; rate-limit reset attempts. |
 | `xxe` | high | `POST /import` | A05:2021 Security Misconfiguration | Disable DOCTYPE and external entities in the XML parser. |
 | `clickjacking` | medium | `GET /` | A05:2021 Security Misconfiguration | Set X-Frame-Options: DENY or CSP frame-ancestors 'none'. |
 | `csrf` | medium | `POST /transfer` | A01:2021 Broken Access Control | Require a per-session CSRF token on state-changing requests; set SameSite cookies. |
 | `dangerous-http-methods` | medium | `PUT /api/item/1` | A05:2021 Security Misconfiguration | Allow only the methods each route needs; disable PUT/DELETE/TRACE by default. |
+| `directory-listing` | medium | `GET /uploads/` | A05:2021 Security Misconfiguration | Turn off directory indexing (autoindex / Options -Indexes); serve an explicit index only. |
+| `error-based-sqli` | medium | `GET /product?id=` | A03:2021 Injection | Use parameterized queries and return a generic error; never echo DB errors to clients. |
 | `graphql-introspection` | medium | `POST /graphql` | A05:2021 Security Misconfiguration | Disable introspection in production and require auth on the GraphQL endpoint. |
 | `insecure-cookie` | medium | `GET /` | A05:2021 Security Misconfiguration | Set HttpOnly, Secure and SameSite on session cookies. |
 | `no-rate-limit` | medium | `POST /login x8` | A07:2021 Identification & Auth Failures | Throttle and lock out repeated failed logins. |
 | `open-redirect` | medium | `GET /go?next=` | A01:2021 Broken Access Control | Allow only same-site paths, or an explicit allowlist of hosts. |
 | `outdated-component` | medium | `GET /` | A06:2021 Vulnerable & Outdated Components | Upgrade the component to a supported version; track CVEs for your dependencies. |
+| `secret-in-url` | medium | `GET /invite` | A04:2021 Insecure Design | Keep secrets out of URLs (they leak via logs, history and Referer); use opaque paths or a POST body. |
 | `security-headers` | medium | `GET /` | A05:2021 Security Misconfiguration | Set CSP, HSTS, X-Frame-Options and X-Content-Type-Options on every response. |
 | `session-fixation` | medium | `POST /session/login` | A07:2021 Identification & Auth Failures | Issue a fresh session id on every login and invalidate the old one. |
 | `verbose-errors` | medium | `GET /profile?age=` | A05:2021 Security Misconfiguration | Turn off debug in production; return a generic error page. |
+| `weak-password-policy` | medium | `POST /register` | A07:2021 Identification & Auth Failures | Enforce a minimum length and reject common passwords at registration. |
+| `cacheable-sensitive` | low | `GET /account/statement` | A05:2021 Security Misconfiguration | Send Cache-Control: no-store on authenticated or sensitive responses. |
 | `user-enumeration` | low | `POST /forgot` | A07:2021 Identification & Auth Failures | Return one identical response whether or not the account exists. |
 | `version-disclosure` | low | `GET /` | A05:2021 Security Misconfiguration | Strip Server / X-Powered-By version banners so stacks aren't fingerprinted. |
 

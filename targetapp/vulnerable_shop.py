@@ -403,6 +403,85 @@ def create_app(hardened: bool = False) -> Flask:
                            "types": [{"name": "User"}, {"name": "Order"}, {"name": "AdminSecret"}]}})
         return jsonify(data={})
 
+    # ---------------------------------------------------------------- more attack surface
+    comments: list[str] = []
+
+    @app.route("/comments", methods=["GET", "POST"])
+    def comments_route():
+        if request.method == "POST":
+            c = request.form.get("comment", "")
+            comments.append(html.escape(c) if hardened else c)  # vulnerable: stored raw -> stored XSS
+            return "Saved", 201
+        return "<h2>Comments</h2>" + "".join(f"<div>{c}</div>" for c in comments)
+
+    @app.route("/set-region")
+    def set_region():
+        raw = request.args.get("region", "us")
+        resp = make_response("Region updated")
+        if hardened:
+            resp.headers["X-Region"] = re.sub(r"[^A-Za-z0-9_-]", "", raw)  # strip CR/LF and separators
+            return resp
+        # vulnerable: a newline in the value injects extra response headers (CRLF / response splitting)
+        value = raw.replace("\r\n", "\n")
+        if "\n" in value:
+            first, _, rest = value.partition("\n")
+            resp.headers["X-Region"] = first
+            for line in rest.split("\n"):
+                if ":" in line:
+                    k, v = line.split(":", 1)
+                    resp.headers[k.strip()] = v.strip()     # attacker-controlled header
+        else:
+            resp.headers["X-Region"] = value
+        return resp
+
+    @app.route("/uploads/")
+    def uploads_index():
+        if hardened:
+            return "Forbidden", 403                          # directory indexing disabled
+        return ("<html><head><title>Index of /uploads</title></head><body>"  # vulnerable: autoindex on
+                "<h1>Index of /uploads</h1><ul>"
+                "<li><a href='invoice_1001.pdf'>invoice_1001.pdf</a></li>"
+                "<li><a href='backup.zip'>backup.zip</a></li></ul></body></html>")
+
+    @app.route("/register", methods=["POST"])
+    def register():
+        pw = request.form.get("password", "")
+        if hardened:
+            if len(pw) < 8 or pw.isdigit() or pw.lower() in {"password", "12345678", "11111111"}:
+                return "Password too weak", 400              # a minimum policy is enforced
+            return "Account created", 201
+        return "Account created", 201                        # vulnerable: accepts any password, even "123"
+
+    @app.route("/account/statement")
+    def statement():
+        resp = make_response("Statement: balance $4,210.33, card ****1234")
+        if hardened:
+            resp.headers["Cache-Control"] = "no-store, private"  # sensitive data must not be cached
+        return resp                                          # vulnerable: no Cache-Control on sensitive data
+
+    @app.route("/product")
+    def product():
+        pid = request.args.get("id", "1")
+        if hardened:
+            db = _db(hardened=True)
+            row = db.execute("SELECT item FROM orders WHERE id=?",
+                             (pid if pid.isdigit() else -1,)).fetchone()  # parameterized
+            return f"Product: {row[0]}" if row else "Product not found"
+        db = _db()
+        try:
+            row = db.execute(f"SELECT item FROM orders WHERE id={pid}").fetchone()  # vulnerable: raw concat
+            return f"Product: {row[0]}" if row else "Product not found"
+        except Exception as e:
+            return f"SQL error: {e}", 500                    # vulnerable: leaks the database error
+
+    @app.route("/invite")
+    def invite():
+        if hardened:
+            return "Your invite link: https://shop.test/join/7f3a2b"  # opaque path, no secret in the URL
+        # vulnerable: a secret token and API key are placed in the URL query (leaks via logs / Referer)
+        return ("Your invite link: "
+                "https://shop.test/join?token=INVITE-9f3a2b7c&apikey=AKIAIOSFODNN7EXAMPLE")
+
     return app
 
 

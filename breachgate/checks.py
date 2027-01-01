@@ -608,3 +608,103 @@ def graphql_introspection(f) -> CheckResult:
                         "Disable introspection in production and require auth on the GraphQL endpoint.")
         return CheckResult()
     return _safe(run)
+
+
+@check("stored-xss")
+def stored_xss(f) -> CheckResult:
+    def run():
+        marker = f"<script>bg{uuid.uuid4().hex[:8]}</script>"
+        f.post("/comments", data={"comment": marker})     # save it
+        r = f.get("/comments")                             # it is served to everyone
+        if marker in r.text:
+            return _one("stored-xss", "Saved input is shown to other users unescaped (stored XSS)", "high",
+                        "POST /comments", "a stored <script> payload came back verbatim on the page",
+                        "A03:2021 Injection",
+                        "Escape stored content on output by context; add a Content-Security-Policy.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("crlf-injection")
+def crlf_injection(f) -> CheckResult:
+    def run():
+        r = f.get("/set-region", params={"region": "us\r\nX-Injected: breachgate"})
+        if (r.header("X-Injected") or "").strip() == "breachgate":
+            return _one("crlf-injection", "A newline in a parameter injects response headers (CRLF)", "high",
+                        "GET /set-region?region=", "a CRLF payload added an attacker-controlled X-Injected header",
+                        "A03:2021 Injection",
+                        "Strip CR/LF from any value put into a header; never build headers from raw input.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("directory-listing")
+def directory_listing(f) -> CheckResult:
+    def run():
+        r = f.get("/uploads/")
+        if r.status == 200 and "index of /uploads" in r.text.lower():
+            return _one("directory-listing", "A folder returns a browsable file listing", "medium",
+                        "GET /uploads/", "the server returned an 'Index of' directory listing",
+                        "A05:2021 Security Misconfiguration",
+                        "Turn off directory indexing (autoindex / Options -Indexes); serve an explicit index only.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("weak-password-policy")
+def weak_password_policy(f) -> CheckResult:
+    def run():
+        r = f.post("/register", data={"username": "bg_" + uuid.uuid4().hex[:6], "password": "123"})
+        if r.status in (200, 201) and "created" in r.text.lower():
+            return _one("weak-password-policy", "Accounts can be created with a trivial password", "medium",
+                        "POST /register", 'the password "123" was accepted at signup',
+                        "A07:2021 Identification & Auth Failures",
+                        "Enforce a minimum length and reject common passwords at registration.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("cacheable-sensitive")
+def cacheable_sensitive(f) -> CheckResult:
+    def run():
+        r = f.get("/account/statement")
+        cc = (r.header("Cache-Control") or "").lower()
+        if r.status == 200 and "balance" in r.text.lower() and "no-store" not in cc:
+            return _one("cacheable-sensitive", "A sensitive page can be cached (no Cache-Control)", "low",
+                        "GET /account/statement", "account data returned without Cache-Control: no-store",
+                        "A05:2021 Security Misconfiguration",
+                        "Send Cache-Control: no-store on authenticated or sensitive responses.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("error-based-sqli")
+def error_based_sqli(f) -> CheckResult:
+    def run():
+        r = f.get("/product", params={"id": "1'"})
+        t = r.text.lower()
+        if any(s in t for s in ("sql error", "syntax error", "unrecognized token", "operationalerror")):
+            return _one("error-based-sqli", "A database error leaks from an injected quote (error-based SQLi)",
+                        "medium", "GET /product?id=", "a single quote triggered a raw SQL error in the response",
+                        "A03:2021 Injection",
+                        "Use parameterized queries and return a generic error; never echo DB errors to clients.")
+        return CheckResult()
+    return _safe(run)
+
+
+_URL_SECRET = re.compile(
+    r"https?://[^\s\"'<>]*[?&](?:token|apikey|api_key|password|secret|sig)=[^\s\"'&<>]+", re.I)
+
+
+@check("secret-in-url")
+def secret_in_url(f) -> CheckResult:
+    def run():
+        r = f.get("/invite")
+        if _URL_SECRET.search(r.text):
+            return _one("secret-in-url", "A secret is placed in a URL query string", "medium",
+                        "GET /invite", "a link exposes a token / API key in its query string",
+                        "A04:2021 Insecure Design",
+                        "Keep secrets out of URLs (they leak via logs, history and Referer); "
+                        "use opaque paths or a POST body.")
+        return CheckResult()
+    return _safe(run)

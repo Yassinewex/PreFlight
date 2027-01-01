@@ -175,7 +175,7 @@
   </header>
 
   <p class="lede">Enter a site you own or are authorized to test. BreachGate runs
-    <b id="ncheck">39</b> real attacks across six families — injection, broken access, auth, secrets,
+    <b id="ncheck">46</b> real attacks across six families — injection, broken access, auth, secrets,
     misconfiguration and business logic — then gives one verdict: <b>SHIP</b> or <b>DON'T SHIP</b>,
     with every finding and how to fix it.</p>
 
@@ -243,9 +243,10 @@ function render(d){
   const vm = el("div","vmain");
   vm.innerHTML =
     `<div class="vtag">${block?"✗ DON'T SHIP":"✓ SHIP IT"}</div>
-     <div class="vtarget">${d.target}</div>
+     <div class="vtarget"></div>
      <div class="vmeta">${d.checks_run} checks run · ${d.blocking} blocking (critical or high) ·
        ${d.findings.length} finding${d.findings.length===1?"":"s"}</div>`;
+  vm.querySelector(".vtarget").textContent = d.target;   // never inject the target as HTML
   v.appendChild(vm);
   const side=el("div","vside");
   const dl=el("a","dl","⤓ Download report");
@@ -267,9 +268,10 @@ function render(d){
       const det=el("details","finding"); if(f.severity==="critical"||f.severity==="high") det.open=true;
       const sum=el("summary");
       sum.innerHTML=`<span class="sev ${f.severity}">${f.severity}</span>
-        <span class="f-title"></span><span class="f-owasp">${f.owasp||""}</span>
+        <span class="f-title"></span><span class="f-owasp"></span>
         <span class="chev">›</span>`;
       sum.querySelector(".f-title").textContent=f.title;
+      sum.querySelector(".f-owasp").textContent=f.owasp||"";
       const body=el("div","f-body");
       body.appendChild(rowHTML("Where", f.where, true));
       if(f.evidence) body.appendChild(rowHTML("Evidence", f.evidence, true));
