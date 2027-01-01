@@ -15,7 +15,7 @@ broken access, auth, secrets/SSRF, misconfig, app logic) — against your app, t
 
 <img src="docs/images/flow.svg" alt="BreachGate sends 49 attack checks across six families at your not-yet-live app, scores the result, and returns a verdict: ship it if clean, or a report of what to fix." width="920">
 
-[Try it in 20 seconds](#-try-it-in-20-seconds) · [Web interface](#️-web-interface--scan-from-your-browser) · [What it attacks](#-what-it-attacks) · [The verdict](#-the-verdict) · [Scan a real site](#-scan-a-real-site-your-own-or-one-youre-authorized-to-test) · [With my other projects](#-with-my-other-projects)
+[Try it in 20 seconds](#-try-it-in-20-seconds) · [Web interface](#️-web-interface--scan-from-your-browser) · [What it attacks](#-what-it-attacks) · [Capabilities](#-capabilities) · [Standards](#-standards-it-meets) · [Scan a real site](#-scan-a-real-site-your-own-or-one-youre-authorized-to-test) · [With my other projects](#-with-my-other-projects)
 
 </div>
 
@@ -122,6 +122,36 @@ in CI: `breachgate scan` exits non-zero on a block, so it can stop a deploy on i
 
 ---
 
+## 🧰 Capabilities
+
+BreachGate is a full pre-launch gate, not just a scanner. At a glance:
+
+| Capability | What it gives you | How |
+|---|---|---|
+| **49 OWASP-mapped checks** | Six attack families, rated critical → low | `demo`, `scan` |
+| **Web interface** | Scan and read the verdict in your browser | `serve` |
+| **Authenticated scanning** | Test the part of the app behind a login | `--cookie` / `--bearer` / `--login-url` |
+| **Crawler** | Find linked pages and test each, not just the entry page | `--crawl` |
+| **Configurable gate** | Decide what severity blocks a release; accept known findings | `--fail-on` / `--skip` / `--baseline` |
+| **CI / SARIF** | Findings in GitHub code scanning; non-zero exit stops a pipeline | `--format sarif` / `--report *.sarif` |
+| **HTML / JSON / SARIF reports** | Share with people or feed another tool | `--report out.{html,json,sarif}` |
+| **Ethical gate** | Refuses any target you haven't said you're authorized to test | `--i-am-authorized` |
+
+Full how-to for each in [Use it for real](#-use-it-for-real).
+
+---
+
+## 📐 Standards it meets
+
+- **OWASP Top 10 (2021)** — every one of the 49 checks maps to a Top-10 category, printed on each finding and in [docs/CHECKS.md](docs/CHECKS.md).
+- **SARIF 2.1.0** — the industry finding format: upload straight to **GitHub code scanning**, or read it in any SARIF-aware tool.
+- **CI gate** — a standard non-zero exit on a block, so it stops a pipeline like any linter or test suite would.
+- **Responsible scoping** — an authorized-targets-only gate, the norm for legal, ethical security testing.
+
+It's the **dynamic (DAST)** half of a secure-SDLC; the static/code and cloud-config halves (SAST, SCA, CSPM, and the NIS2 / ISO 27001 mapping) live in [DevSecOps-Pipeline](https://github.com/Yassinewex/DevSecOps-Pipeline) and [Cloud-Guard](https://github.com/Yassinewex/Cloud-Guard).
+
+---
+
 ## 🌐 Scan a real site (your own, or one you're authorized to test)
 
 Point it at a live site — your own, or a client's where you have **written permission** (a pentest
@@ -204,7 +234,7 @@ so findings show up in the repo's Security tab:
 ---
 
 ## 📊 Honest about what it is
-- The engine, the 49 checks, the verdict and the report are the original work here, and it's fully tested (65 tests).
+- The engine, the 49 checks, the capabilities, the verdict and the report are the original work here, and it's fully tested (74 tests).
 - **No false confidence.** The report ends with a coverage list — every check, ✓ clean or ✗ flagged — and says plainly that a clean result means *these* checks passed on the paths it reached, not that the app is secure. Untested routes and business logic can still hold flaws.
 - It's a focused DAST: 49 high-value checks mapped to the OWASP Top 10 — a strong pre-launch gate, not a replacement for OWASP ZAP or Burp on a mature app.
 - The numbers above come from the **bundled demo app**, which is deterministic. On a real target the findings are whatever your app actually does.
@@ -238,7 +268,7 @@ the attack → the alert goes to the SOC → Red-Team-Lab proves whether the def
 | Test | What it checks |
 |---|---|
 | Each of 49 attacks | Fires on the vulnerable demo, stays silent on the hardened one (no false positives) |
-| Verdict | Vulnerable = DON'T SHIP / 0 (9 crit, 17 high, 11 med, 2 low); hardened = SHIP / 100 |
+| Verdict | Vulnerable = DON'T SHIP / 0 (9 crit, 21 high, 16 med, 3 low); hardened = SHIP / 100 |
 | Coverage | Every check reported; nothing clean on vulnerable, all 49 clean on hardened |
 | Gate | Local targets allowed; remote refused without `--i-am-authorized` |
 | Docs | `CHECKS.md` and the sample result match the engine |
@@ -255,8 +285,10 @@ docs/        the attack catalog and the diagram
 ```
 
 ## 🎓 Skills shown
-Web app security · DAST · OWASP Top 10 · SQL & command injection (RCE) · XSS · path traversal · SSRF ·
-access control / IDOR · JWT / auth flaws · session fixation · password-reset security · CSRF · mass assignment ·
-XXE · insecure deserialization · exposed secrets & VCS files · HTTP method hardening ·
-business-logic abuse · vulnerable-component detection · prompt-injection testing ·
+Web app security · DAST · OWASP Top 10 · SARIF & GitHub code scanning · CI/CD security gating ·
+authenticated scanning · web crawling / surface discovery · SQL & command injection (RCE) · XSS (reflected & stored) ·
+CRLF / response splitting · path traversal · SSRF · access control / IDOR (read & write) · JWT / auth flaws ·
+session fixation · password-reset & password-policy security · CSRF · mass assignment · XXE ·
+insecure deserialization · GraphQL security · Subresource Integrity · exposed secrets & VCS files ·
+HTTP method hardening · business-logic abuse · vulnerable-component detection · prompt-injection testing ·
 security gates · ethical scoping · Python · continuous testing
