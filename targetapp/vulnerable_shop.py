@@ -77,8 +77,11 @@ def create_app(hardened: bool = False) -> Flask:
     @app.route("/")
     def home():
         lib = "jquery-3.7.1.min.js" if hardened else "jquery-1.8.2.min.js"  # old lib = known CVEs
+        cdn = ('<script src="https://cdn.example.com/widget.js" integrity="sha384-demoHash" crossorigin="anonymous"></script>'
+               if hardened else
+               '<script src="https://cdn.example.com/widget.js"></script>')  # no SRI: a CDN compromise runs here
         page = (f"<h1>NorthBank Shop</h1><p>Welcome. <a href='/search?q=shoes'>search</a></p>"
-                f"<script src='/static/js/{lib}'></script>")
+                f"<script src='/static/js/{lib}'></script>{cdn}")
         if not hardened:
             page += f"\n<!-- payment key: {LEAKED_KEY} -->\n<script>const STRIPE_KEY='{LEAKED_KEY}';</script>"
         resp = make_response(page)
@@ -401,6 +404,10 @@ def create_app(hardened: bool = False) -> Flask:
                 return jsonify(errors=[{"message": "introspection is disabled"}]), 400  # gated
             return jsonify(data={"__schema": {"queryType": {"name": "Query"},      # vulnerable: schema leaked
                            "types": [{"name": "User"}, {"name": "Order"}, {"name": "AdminSecret"}]}})
+        if query.strip().startswith("mutation"):
+            if hardened:
+                return jsonify(errors=[{"message": "authentication required"}]), 401  # auth required on mutations
+            return jsonify(data={"makeAdmin": {"ok": True, "role": "admin"}})  # vulnerable: mutation runs with no auth
         return jsonify(data={})
 
     # ---------------------------------------------------------------- more attack surface
@@ -481,6 +488,18 @@ def create_app(hardened: bool = False) -> Flask:
         # vulnerable: a secret token and API key are placed in the URL query (leaks via logs / Referer)
         return ("Your invite link: "
                 "https://shop.test/join?token=INVITE-9f3a2b7c&apikey=AKIAIOSFODNN7EXAMPLE")
+
+    profiles: dict[int, dict] = {1: {"name": "admin"}, 2: {"name": "sara"}}
+
+    @app.route("/api/profile/<int:uid>", methods=["GET", "POST"])
+    def api_profile(uid: int):
+        if request.method == "POST":
+            if hardened and session.get("uid") != uid:
+                return jsonify(error="forbidden"), 403       # can only edit your own profile
+            name = request.form.get("name", "")
+            profiles.setdefault(uid, {})["name"] = name
+            return jsonify(updated=uid, name=name)           # vulnerable: edits anyone's record (write IDOR/BOLA)
+        return jsonify(uid=uid, **profiles.get(uid, {}))
 
     return app
 

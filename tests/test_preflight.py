@@ -30,7 +30,7 @@ HARD = run(fetcher(True), target="demo")
 def test_vulnerable_demo_is_blocked():
     assert VULN.verdict == "BLOCK"
     assert len(VULN.findings) == VULN.ran == len(REGISTRY)
-    assert VULN.counts() == {"critical": 9, "high": 19, "medium": 15, "low": 3, "info": 0}
+    assert VULN.counts() == {"critical": 9, "high": 21, "medium": 16, "low": 3, "info": 0}
     assert VULN.score == 0
 
 
@@ -54,7 +54,7 @@ def test_the_worst_findings_are_the_right_severity():
     for cid in ("broken-access-control", "prompt-injection", "ssrf", "exposed-admin", "mass-assignment",
                 "business-logic-bypass", "negative-quantity", "weak-password-reset",
                 "race-condition", "host-header-injection", "jwt-weak-secret",
-                "stored-xss", "crlf-injection"):
+                "stored-xss", "crlf-injection", "idor-write", "graphql-mutation"):
         assert by_id[cid].severity == "high", cid
 
 

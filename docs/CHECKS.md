@@ -3,7 +3,7 @@
 BreachGate runs these against your app, each one a light, non-destructive probe.
 A finding at **critical** or **high** blocks the ship verdict.
 
-**46 checks.** Below is what each found on the bundled vulnerable demo app.
+**49 checks.** Below is what each found on the bundled vulnerable demo app.
 
 | Check | Severity | Proven at | OWASP | Fix |
 |---|---|---|---|---|
@@ -22,7 +22,9 @@ A finding at **critical** or **high** blocks the ship verdict.
 | `crlf-injection` | high | `GET /set-region?region=` | A03:2021 Injection | Strip CR/LF from any value put into a header; never build headers from raw input. |
 | `default-credentials` | high | `POST /login` | A07:2021 Identification & Auth Failures | Force a strong password on first run; block known defaults. |
 | `exposed-admin` | high | `GET /admin` | A01:2021 Broken Access Control | Require an authenticated admin role; deny by default. |
+| `graphql-mutation` | high | `POST /graphql` | A01:2021 Broken Access Control | Require auth and authorization on every mutation; deny by default. |
 | `host-header-injection` | high | `POST /reset-link` | A05:2021 Security Misconfiguration | Build absolute URLs from a server-side configured host, never from the Host header. |
+| `idor-write` | high | `POST /api/profile/2` | A01:2021 Broken Access Control | Check ownership on writes too; never trust a client-supplied id for the target object. |
 | `jwt-weak-secret` | high | `GET /api/portal?token=` | A02:2021 Cryptographic Failures | Sign tokens with a long random secret (or RS256); keep it server-side and rotate it. |
 | `mass-assignment` | high | `POST /profile/update` | A04:2021 Insecure Design | Bind only an explicit allowlist of fields; never trust client-supplied roles. |
 | `negative-quantity` | high | `POST /cart/total` | A04:2021 Insecure Design | Validate quantities and amounts server-side; reject values below the minimum. |
@@ -42,6 +44,7 @@ A finding at **critical** or **high** blocks the ship verdict.
 | `error-based-sqli` | medium | `GET /product?id=` | A03:2021 Injection | Use parameterized queries and return a generic error; never echo DB errors to clients. |
 | `graphql-introspection` | medium | `POST /graphql` | A05:2021 Security Misconfiguration | Disable introspection in production and require auth on the GraphQL endpoint. |
 | `insecure-cookie` | medium | `GET /` | A05:2021 Security Misconfiguration | Set HttpOnly, Secure and SameSite on session cookies. |
+| `missing-sri` | medium | `GET /` | A08:2021 Software & Data Integrity Failures | Add an SRI integrity hash and crossorigin to third-party scripts, or self-host them. |
 | `no-rate-limit` | medium | `POST /login x8` | A07:2021 Identification & Auth Failures | Throttle and lock out repeated failed logins. |
 | `open-redirect` | medium | `GET /go?next=` | A01:2021 Broken Access Control | Allow only same-site paths, or an explicit allowlist of hosts. |
 | `outdated-component` | medium | `GET /` | A06:2021 Vulnerable & Outdated Components | Upgrade the component to a supported version; track CVEs for your dependencies. |

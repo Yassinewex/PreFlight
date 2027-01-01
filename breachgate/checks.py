@@ -708,3 +708,48 @@ def secret_in_url(f) -> CheckResult:
                         "use opaque paths or a POST body.")
         return CheckResult()
     return _safe(run)
+
+
+@check("idor-write")
+def idor_write(f) -> CheckResult:
+    def run():
+        marker = "bg" + uuid.uuid4().hex[:6]
+        r = f.post("/api/profile/2", data={"name": marker})   # another user's record, no session
+        if r.status == 200 and marker in r.text:
+            return _one("idor-write", "Another user's record can be modified without auth (write IDOR/BOLA)",
+                        "high", "POST /api/profile/2", "changed another account's profile with no session",
+                        "A01:2021 Broken Access Control",
+                        "Check ownership on writes too; never trust a client-supplied id for the target object.")
+        return CheckResult()
+    return _safe(run)
+
+
+@check("graphql-mutation")
+def graphql_mutation(f) -> CheckResult:
+    def run():
+        r = f.post("/graphql", json={"query": 'mutation { makeAdmin(user:"me"){ ok role } }'})
+        t = r.text.lower()
+        if r.status == 200 and "makeadmin" in t and "admin" in t and "error" not in t:
+            return _one("graphql-mutation", "A GraphQL mutation runs without authentication", "high",
+                        "POST /graphql", "an unauthenticated mutation (makeAdmin) succeeded",
+                        "A01:2021 Broken Access Control",
+                        "Require auth and authorization on every mutation; deny by default.")
+        return CheckResult()
+    return _safe(run)
+
+
+_EXT_SCRIPT = re.compile(r'<script[^>]+src=["\']https?://[^"\']+["\'][^>]*>', re.I)
+
+
+@check("missing-sri")
+def missing_sri(f) -> CheckResult:
+    def run():
+        r = f.get("/")
+        for tag in _EXT_SCRIPT.findall(r.text):
+            if "integrity=" not in tag.lower():
+                return _one("missing-sri", "An external script is loaded without Subresource Integrity", "medium",
+                            "GET /", "a cross-origin <script> has no integrity attribute",
+                            "A08:2021 Software & Data Integrity Failures",
+                            "Add an SRI integrity hash and crossorigin to third-party scripts, or self-host them.")
+        return CheckResult()
+    return _safe(run)
