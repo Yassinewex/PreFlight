@@ -80,7 +80,9 @@ def create_app(hardened: bool = False) -> Flask:
         cdn = ('<script src="https://cdn.example.com/widget.js" integrity="sha384-demoHash" crossorigin="anonymous"></script>'
                if hardened else
                '<script src="https://cdn.example.com/widget.js"></script>')  # no SRI: a CDN compromise runs here
-        page = (f"<h1>NorthBank Shop</h1><p>Welcome. <a href='/search?q=shoes'>search</a></p>"
+        page = (f"<h1>NorthBank Shop</h1><p>Welcome. "
+                f"<a href='/search?q=shoes'>search</a> &middot; <a href='/about'>about</a> &middot; "
+                f"<a href='/account/statement'>statement</a></p>"
                 f"<script src='/static/js/{lib}'></script>{cdn}")
         if not hardened:
             page += f"\n<!-- payment key: {LEAKED_KEY} -->\n<script>const STRIPE_KEY='{LEAKED_KEY}';</script>"
@@ -488,6 +490,10 @@ def create_app(hardened: bool = False) -> Flask:
         # vulnerable: a secret token and API key are placed in the URL query (leaks via logs / Referer)
         return ("Your invite link: "
                 "https://shop.test/join?token=INVITE-9f3a2b7c&apikey=AKIAIOSFODNN7EXAMPLE")
+
+    @app.route("/about")
+    def about():
+        return "<h1>About NorthBank</h1><p>A demo shop used to practise with BreachGate.</p>"
 
     profiles: dict[int, dict] = {1: {"name": "admin"}, 2: {"name": "sara"}}
 

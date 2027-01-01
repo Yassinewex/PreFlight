@@ -31,6 +31,8 @@ from .scan import Report, fail_on_for, run
 
 
 def _print_table(r: Report) -> None:
+    if r.surface:
+        print(f"Crawled {len(r.surface)} pages: {', '.join(r.surface)}\n")
     for f in r.findings:
         print(f"  {f.severity:8} {f.check:22} {f.where}")
     c = r.counts()
@@ -89,6 +91,10 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--header", action="append", metavar="NAME:VALUE", help="send an extra header, repeatable")
     s.add_argument("--login-url", dest="login_url", help="path to POST credentials to before scanning, e.g. /login")
     s.add_argument("--login-data", dest="login_data", help="form body for --login-url, e.g. 'user=a&pass=b'")
+    s.add_argument("--crawl", action="store_true",
+                   help="discover linked pages and test each one, not just the entry page")
+    s.add_argument("--max-pages", type=int, default=25, dest="max_pages",
+                   help="when crawling, visit at most this many pages (default 25)")
     s.add_argument("--format", choices=["table", "json", "sarif"], default="table")
     s.add_argument("--report")
 
@@ -138,7 +144,8 @@ def main(argv: list[str] | None = None) -> int:
             from urllib.parse import parse_qsl
             fetcher.login(args.login_url, dict(parse_qsl(args.login_data or "")))
         r = run(fetcher, target=url, only=only, skip=skip,
-                fail_on=fail_on_for(args.fail_on), accepted=accepted)
+                fail_on=fail_on_for(args.fail_on), accepted=accepted,
+                crawl=args.crawl, max_pages=args.max_pages)
         _emit(r, args.format, args.report)
         return 0 if r.verdict == "SHIP" else 1
 

@@ -61,6 +61,7 @@
     "high"
   ],
   "accepted": [],
+  "surface": [],
   "counts": {
     "critical": 9,
     "high": 21,

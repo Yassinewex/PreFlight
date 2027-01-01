@@ -200,3 +200,23 @@ def test_sarif_export_is_valid():
     assert s["runs"][0]["tool"]["driver"]["name"] == "BreachGate"
     assert len(s["runs"][0]["results"]) == len(VULN.findings)
     assert any(res["level"] == "error" for res in s["runs"][0]["results"])
+
+
+def test_crawler_discovers_linked_pages():
+    from breachgate.crawl import discover
+    pages = discover(fetcher(False))
+    assert "/" in pages and "/search" in pages and "/about" in pages
+    assert "/account/statement" in pages        # query and fragment are dropped
+
+
+def test_crawl_widens_coverage_to_other_pages():
+    base = run(fetcher(False))                  # entry page only
+    crawled = run(fetcher(False), crawl=True)   # every discovered page
+    assert len(crawled.surface) > 1
+    assert len(crawled.findings) > len(base.findings)   # per-page findings were added
+    assert any(f.where.startswith(("GET /about", "GET /search")) for f in crawled.findings)
+
+
+def test_crawl_on_hardened_stays_clean():
+    crawled = run(fetcher(True), crawl=True)
+    assert crawled.surface and crawled.verdict == "SHIP" and crawled.findings == []

@@ -30,6 +30,7 @@ class Report:
     ran_ids: list[str] = field(default_factory=list)
     fail_on: tuple = BLOCK_ON            # severities that block the ship verdict
     accepted: set = field(default_factory=set)  # check ids accepted via a baseline (do not block)
+    surface: list = field(default_factory=list)  # routes discovered by the crawler (if run)
 
     @property
     def flagged_ids(self) -> set[str]:
@@ -69,6 +70,7 @@ class Report:
             "blocking": len(self.blocking),
             "fail_on": list(self.fail_on),
             "accepted": sorted(self.accepted),
+            "surface": self.surface,
             "counts": self.counts(),
             "findings": [
                 {"check": f.check, "title": f.title, "severity": f.severity,
@@ -80,7 +82,8 @@ class Report:
 
 
 def run(fetcher, target: str = "", only: list[str] | None = None, skip: list[str] | None = None,
-        fail_on: tuple = BLOCK_ON, accepted: set | None = None) -> Report:
+        fail_on: tuple = BLOCK_ON, accepted: set | None = None,
+        crawl: bool = False, max_pages: int = 25) -> Report:
     findings: list[Finding] = []
     skipped: dict = {}
     ran_ids: list[str] = []
@@ -94,7 +97,20 @@ def run(fetcher, target: str = "", only: list[str] | None = None, skip: list[str
         if result.skipped:
             skipped[cid] = result.skipped
         findings += result.findings
+
+    surface: list[str] = []
+    if crawl:
+        from .crawl import discover, passive_findings
+        surface = discover(fetcher, max_pages=max_pages)
+        seen = {(f.check, f.where) for f in findings}
+        for page in surface:
+            for fnd in passive_findings(fetcher, page):
+                key = (fnd.check, fnd.where)
+                if key not in seen:
+                    seen.add(key)
+                    findings.append(fnd)
+
     findings.sort(key=lambda f: f.sort_key())
     return Report(target=target or getattr(fetcher, "base_url", ""), findings=findings,
                   skipped=skipped, ran=len(ran_ids), ran_ids=ran_ids,
-                  fail_on=tuple(fail_on), accepted=set(accepted or ()))
+                  fail_on=tuple(fail_on), accepted=set(accepted or ()), surface=surface)

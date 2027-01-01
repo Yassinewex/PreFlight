@@ -178,6 +178,14 @@ python -m breachgate scan <url> --baseline accepted.json --i-am-authorized
 
 `accepted.json` is just a list of check ids you've reviewed and accepted: `["version-disclosure", "clickjacking"]`.
 
+**Crawl the whole app.** By default it tests the entry page; add `--crawl` to follow same-origin links
+and run the page-level checks (security headers, exposed secrets, missing SRI, outdated libraries,
+insecure cookies, clickjacking) on **every page it finds** — so a leak on `/admin` or `/checkout` is caught too:
+
+```
+python -m breachgate scan <url> --crawl --max-pages 50 --i-am-authorized
+```
+
 **Plug into CI (SARIF → GitHub code scanning).** BreachGate exits non-zero on a block and can emit SARIF,
 so findings show up in the repo's Security tab:
 
